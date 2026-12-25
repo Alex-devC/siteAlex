@@ -26,10 +26,27 @@ backend/.env
 backend/.env.*
 !backend/.env.example
 
-# Arquivos enviados para o storage local (preservar apenas a estrutura .gitkeep)
+# Arquivos enviados para o storage local (preservar estrutura .gitkeep e proteger uploads futuros/privados)
 storage/**/*
 !storage/**/
 !storage/**/.gitkeep
+
+# Exceção explícita: imagens oficiais públicas do coletivo e dos projetos em storage/imagens/
+# (mantém ignorados: fotos/, musicas/, previews/, dj-network/, documentos/, outros/ e temp/)
+!storage/imagens/**/*.jpg
+!storage/imagens/**/*.jpeg
+!storage/imagens/**/*.png
+!storage/imagens/**/*.webp
+!storage/imagens/**/*.svg
+!storage/imagens/**/*.avif
+!storage/imagens/**/*.gif
+!storage/imagens/**/*.JPG
+!storage/imagens/**/*.JPEG
+!storage/imagens/**/*.PNG
+!storage/imagens/**/*.WEBP
+!storage/imagens/**/*.SVG
+!storage/imagens/**/*.AVIF
+!storage/imagens/**/*.GIF
 
 # Arquivos gerados pelo Prisma Client
 backend/node_modules/.prisma/
