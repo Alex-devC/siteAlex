@@ -3,35 +3,64 @@
  * Executar após configurar DATABASE_URL e rodar `prisma migrate dev`:
  *   npm run prisma:seed
  *
- * Não cria usuários administradores com senha fixa no código nem faixas fictícias.
+ * Regras rigorosas:
+ * - Não cria usuários administradores com senha fixa nem faixas fictícias.
+ * - NÃO registra imagens como disponíveis se os arquivos não existirem fisicamente no STORAGE_ROOT.
+ * - NÃO grava `external/stitch/...` nem `sizeBytes: 0`.
+ * - Preserva todos os textos editoriais, temas e configurações dos quatro projetos.
  */
 import {PrismaClient} from '@prisma/client';
+import {getEnv} from '../src/config/env.js';
 import {SEED_COLLECTIVE, SEED_PROJECTS} from '../src/db/seedData.js';
+import {LocalStorageProvider} from '../src/storage/LocalStorageProvider.js';
 
 const prisma = new PrismaClient();
+const env = getEnv();
+const storage = new LocalStorageProvider(env.storageRootAbsolute);
 
 async function main(): Promise<void> {
+  console.log(`[Seed] STORAGE_ROOT resolvido: ${storage.getRootAbsolute()}`);
+  await storage.ensureStructure();
+
+  let installedAssets = 0;
+  let missingAssets = 0;
+
   console.log('[Seed] Populando configurações do coletivo...');
 
-  const heroMediaPath = `external/stitch/${SEED_COLLECTIVE.heroImageOriginalName}`;
-  const heroMedia = await prisma.mediaAsset.upsert({
-    where: {relativePath: heroMediaPath},
-    update: {
-      originalName: SEED_COLLECTIVE.heroImageOriginalName,
-      storedFileName: SEED_COLLECTIVE.heroImageOriginalName,
-    },
-    create: {
-      originalName: SEED_COLLECTIVE.heroImageOriginalName,
-      storedFileName: SEED_COLLECTIVE.heroImageOriginalName,
-      category: 'IMAGENS',
-      relativePath: heroMediaPath,
-      extension: '.jpg',
-      mimeType: 'image/jpeg',
-      sizeBytes: 0,
-      visibility: 'PUBLIC',
-      isProvisional: false,
-    },
-  });
+  let heroImageId: string | null = null;
+  const heroFile = await storage.getFileInfo(SEED_COLLECTIVE.heroImageRelativePath);
+  if (heroFile && heroFile.sizeBytes > 0) {
+    const heroMedia = await prisma.mediaAsset.upsert({
+      where: {relativePath: heroFile.relativePath},
+      update: {
+        originalName: SEED_COLLECTIVE.heroImageOriginalName,
+        storedFileName: heroFile.storedFileName,
+        extension: heroFile.extension,
+        mimeType: heroFile.mimeType,
+        sizeBytes: heroFile.sizeBytes,
+        visibility: 'PUBLIC',
+        isProvisional: false,
+      },
+      create: {
+        originalName: SEED_COLLECTIVE.heroImageOriginalName,
+        storedFileName: heroFile.storedFileName,
+        category: 'IMAGENS',
+        relativePath: heroFile.relativePath,
+        extension: heroFile.extension,
+        mimeType: heroFile.mimeType,
+        sizeBytes: heroFile.sizeBytes,
+        visibility: 'PUBLIC',
+        isProvisional: false,
+      },
+    });
+    heroImageId = heroMedia.id;
+    installedAssets++;
+  } else {
+    missingAssets++;
+    console.warn(
+      `[Seed][AUSENTE] Coletivo hero não encontrado no storage local: ${SEED_COLLECTIVE.heroImageRelativePath} (registro de mídia não criado).`
+    );
+  }
 
   await prisma.collectiveSettings.upsert({
     where: {id: SEED_COLLECTIVE.id},
@@ -43,7 +72,7 @@ async function main(): Promise<void> {
       heroDescription: SEED_COLLECTIVE.heroDescription,
       heroBadgeLeft: SEED_COLLECTIVE.heroBadgeLeft,
       heroBadgeRight: SEED_COLLECTIVE.heroBadgeRight,
-      heroImageId: heroMedia.id,
+      heroImageId,
       aboutKicker: SEED_COLLECTIVE.aboutKicker,
       aboutTitle: SEED_COLLECTIVE.aboutTitle,
       aboutDescription: SEED_COLLECTIVE.aboutDescription,
@@ -60,7 +89,7 @@ async function main(): Promise<void> {
       heroDescription: SEED_COLLECTIVE.heroDescription,
       heroBadgeLeft: SEED_COLLECTIVE.heroBadgeLeft,
       heroBadgeRight: SEED_COLLECTIVE.heroBadgeRight,
-      heroImageId: heroMedia.id,
+      heroImageId,
       aboutKicker: SEED_COLLECTIVE.aboutKicker,
       aboutTitle: SEED_COLLECTIVE.aboutTitle,
       aboutDescription: SEED_COLLECTIVE.aboutDescription,
@@ -184,26 +213,35 @@ async function main(): Promise<void> {
     }
 
     for (const asset of projectData.assets) {
-      const relativePath = `external/stitch/${projectData.slug}/${asset.slot.toLowerCase()}-${asset.originalName}`;
-      const ext = asset.originalName.slice(asset.originalName.lastIndexOf('.')).toLowerCase();
-      const mimeType = ext === '.png' ? 'image/png' : 'image/jpeg';
+      const fileInfo = await storage.getFileInfo(asset.expectedRelativePath);
+      if (!fileInfo || fileInfo.sizeBytes <= 0) {
+        missingAssets++;
+        console.warn(
+          `[Seed][AUSENTE] ${projectData.slug} (${asset.slot}): ${asset.expectedRelativePath} não existe no storage local.`
+        );
+        continue;
+      }
 
       const media = await prisma.mediaAsset.upsert({
-        where: {relativePath},
+        where: {relativePath: fileInfo.relativePath},
         update: {
           originalName: asset.originalName,
-          storedFileName: asset.originalName,
+          storedFileName: fileInfo.storedFileName,
+          extension: fileInfo.extension,
+          mimeType: fileInfo.mimeType,
+          sizeBytes: fileInfo.sizeBytes,
+          visibility: 'PUBLIC',
           isProvisional: asset.isProvisional,
         },
         create: {
           originalName: asset.originalName,
-          storedFileName: asset.originalName,
+          storedFileName: fileInfo.storedFileName,
           category: 'IMAGENS',
           projectId: project.id,
-          relativePath,
-          extension: ext,
-          mimeType,
-          sizeBytes: 0,
+          relativePath: fileInfo.relativePath,
+          extension: fileInfo.extension,
+          mimeType: fileInfo.mimeType,
+          sizeBytes: fileInfo.sizeBytes,
           visibility: 'PUBLIC',
           isProvisional: asset.isProvisional,
         },
@@ -233,10 +271,13 @@ async function main(): Promise<void> {
           isProvisional: asset.isProvisional,
         },
       });
+      installedAssets++;
     }
   }
 
-  console.log('[Seed] Concluído com sucesso (sem dados musicais fictícios).');
+  console.log(
+    `[Seed] Concluído. Assets locais vinculados: ${installedAssets} | Assets ausentes no storage (ignorados): ${missingAssets}.`
+  );
 }
 
 main()

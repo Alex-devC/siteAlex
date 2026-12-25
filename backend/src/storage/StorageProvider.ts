@@ -9,7 +9,7 @@ export interface SaveFileInput {
   visibility: MediaVisibility;
   /**
    * Quando false (padrão), conflitos de nome na mesma pasta geram erro explícito
-   * para o administrador decidir substituir ou renomear — nunca sobrescreve silenciosamente.
+   * (HTTP 409 FILE_NAME_CONFLICT), inclusive em uploads simultâneos.
    */
   overwrite?: boolean;
 }
@@ -23,6 +23,15 @@ export interface StoredFileMetadata {
   mimeType: string;
   sizeBytes: number;
   visibility: MediaVisibility;
+}
+
+export interface ExistingFileInfo {
+  relativePath: string;
+  storedFileName: string;
+  extension: string;
+  mimeType: string;
+  sizeBytes: number;
+  requiredZone: MediaVisibility;
 }
 
 export interface MoveFileInput {
@@ -40,8 +49,10 @@ export interface MoveFileInput {
 export interface StorageProvider {
   ensureStructure(): Promise<void>;
   exists(relativePath: string): Promise<boolean>;
+  getFileInfo(relativePath: string): Promise<ExistingFileInfo | null>;
   save(input: SaveFileInput): Promise<StoredFileMetadata>;
   openReadStream(relativePath: string): Promise<Readable>;
+  openPublicReadStream(relativePath: string): Promise<Readable>;
   move(input: MoveFileInput): Promise<{relativePath: string; storedFileName: string}>;
   delete(relativePath: string): Promise<void>;
 }

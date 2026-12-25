@@ -1,6 +1,7 @@
 import {getEnv} from '../config/env.js';
 import {getPrismaClient} from '../db/prisma.js';
 import {SEED_COLLECTIVE, SEED_PROJECTS, type ThemeTokens} from '../db/seedData.js';
+import {isPublicRelativePath} from '../storage/storagePaths.js';
 import {DevFileRepository} from './DevFileRepository.js';
 import type {
   CreateDjAccessRequestInput,
@@ -11,15 +12,20 @@ import type {
   PublicProjectDetailDTO,
 } from './types.js';
 
-function resolveMediaUrl(relativePath: string, fallbackUrl?: string): string {
-  if (relativePath.startsWith('external/stitch/')) {
-    return fallbackUrl ?? '';
+function resolvePublicMediaUrl(relativePath: string, visibility: string): string | null {
+  if (visibility !== 'PUBLIC' || !isPublicRelativePath(relativePath)) {
+    return null;
   }
-  return `/api/v1/media/public/${encodeURIComponent(relativePath)}`;
+  const encoded = relativePath
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+  return `/api/v1/media/public/${encoded}`;
 }
 
 /**
  * Repositório de produção conectado ao PostgreSQL (ou MySQL via schema espelho) com Prisma.
+ * Retorna exclusivamente URLs locais do próprio servidor para mídias com visibilidade PUBLIC.
  */
 export class PrismaPublicRepository implements PublicDataRepository {
   public async getCollective(): Promise<PublicCollectiveDTO> {
@@ -34,6 +40,10 @@ export class PrismaPublicRepository implements PublicDataRepository {
       throw new Error('CollectiveSettings não inicializado. Execute npm run prisma:seed.');
     }
 
+    const heroUrl = settings.heroImage
+      ? resolvePublicMediaUrl(settings.heroImage.relativePath, settings.heroImage.visibility)
+      : null;
+
     return {
       brandName: settings.brandName,
       subtitle: settings.subtitle,
@@ -42,13 +52,14 @@ export class PrismaPublicRepository implements PublicDataRepository {
       heroDescription: settings.heroDescription,
       heroBadgeLeft: settings.heroBadgeLeft,
       heroBadgeRight: settings.heroBadgeRight,
-      heroImage: settings.heroImage
-        ? {
-            url: resolveMediaUrl(settings.heroImage.relativePath, SEED_COLLECTIVE.heroImageUrl),
-            altText: SEED_COLLECTIVE.heroImageAlt,
-            originalName: settings.heroImage.originalName,
-          }
-        : null,
+      heroImage:
+        settings.heroImage && heroUrl
+          ? {
+              url: heroUrl,
+              altText: SEED_COLLECTIVE.heroImageAlt,
+              originalName: settings.heroImage.originalName,
+            }
+          : null,
       aboutKicker: settings.aboutKicker,
       aboutTitle: settings.aboutTitle,
       aboutDescription: settings.aboutDescription,
@@ -89,17 +100,20 @@ export class PrismaPublicRepository implements PublicDataRepository {
         cardBgColor: tokens?.bgPrimary ?? '#111214',
         assets: row.assets
           .filter((a) => a.slot === 'CARD_COVER' || a.slot === 'CARD_LOGO' || a.slot === 'CARD_BG')
-          .map((a) => {
-            const seedAsset = seedMatch?.assets.find((sa) => sa.slot === a.slot);
-            return {
-              slot: a.slot,
-              url: resolveMediaUrl(a.mediaAsset.relativePath, seedAsset?.url),
-              originalName: a.mediaAsset.originalName,
-              altText: a.altText,
-              captionLeft: a.captionLeft,
-              captionRight: a.captionRight,
-              isProvisional: a.isProvisional,
-            };
+          .flatMap((a) => {
+            const url = resolvePublicMediaUrl(a.mediaAsset.relativePath, a.mediaAsset.visibility);
+            if (!url) return [];
+            return [
+              {
+                slot: a.slot,
+                url,
+                originalName: a.mediaAsset.originalName,
+                altText: a.altText,
+                captionLeft: a.captionLeft,
+                captionRight: a.captionRight,
+                isProvisional: a.isProvisional,
+              },
+            ];
           }),
       };
     });
@@ -132,7 +146,6 @@ export class PrismaPublicRepository implements PublicDataRepository {
       return null;
     }
 
-    const seedMatch = SEED_PROJECTS.find((s) => s.slug === row.slug);
     const featured = row.releases.find((r) => r.status === 'RELEASED' && r.isFeatured) ?? null;
     const releasedTracks = row.releases
       .filter((r) => r.status === 'RELEASED')
@@ -147,7 +160,9 @@ export class PrismaPublicRepository implements PublicDataRepository {
             releaseDate: r.releaseDate ? r.releaseDate.toISOString() : null,
             showCountdown: r.showCountdown,
             presaveUrl: r.presaveUrl,
-            coverUrl: r.coverAsset ? resolveMediaUrl(r.coverAsset.relativePath) : null,
+            coverUrl: r.coverAsset
+              ? resolvePublicMediaUrl(r.coverAsset.relativePath, r.coverAsset.visibility)
+              : null,
           }))
       : [];
 
@@ -190,17 +205,20 @@ export class PrismaPublicRepository implements PublicDataRepository {
         title: p.title,
         value: p.value,
       })),
-      assets: row.assets.map((a) => {
-        const seedAsset = seedMatch?.assets.find((sa) => sa.slot === a.slot);
-        return {
-          slot: a.slot,
-          url: resolveMediaUrl(a.mediaAsset.relativePath, seedAsset?.url),
-          originalName: a.mediaAsset.originalName,
-          altText: a.altText,
-          captionLeft: a.captionLeft,
-          captionRight: a.captionRight,
-          isProvisional: a.isProvisional,
-        };
+      assets: row.assets.flatMap((a) => {
+        const url = resolvePublicMediaUrl(a.mediaAsset.relativePath, a.mediaAsset.visibility);
+        if (!url) return [];
+        return [
+          {
+            slot: a.slot,
+            url,
+            originalName: a.mediaAsset.originalName,
+            altText: a.altText,
+            captionLeft: a.captionLeft,
+            captionRight: a.captionRight,
+            isProvisional: a.isProvisional,
+          },
+        ];
       }),
       streamingLinks: row.streamingLinks.map((l) => ({
         platform: l.platform,
@@ -215,9 +233,14 @@ export class PrismaPublicRepository implements PublicDataRepository {
             releaseType: featured.releaseType,
             versionLabel: featured.tracks[0]?.versionLabel ?? null,
             releaseDate: featured.releaseDate ? featured.releaseDate.toISOString() : null,
-            coverUrl: featured.coverAsset ? resolveMediaUrl(featured.coverAsset.relativePath) : null,
+            coverUrl: featured.coverAsset
+              ? resolvePublicMediaUrl(featured.coverAsset.relativePath, featured.coverAsset.visibility)
+              : null,
             previewAudioUrl: featured.tracks[0]?.previewAudioAsset
-              ? resolveMediaUrl(featured.tracks[0].previewAudioAsset.relativePath)
+              ? resolvePublicMediaUrl(
+                  featured.tracks[0].previewAudioAsset.relativePath,
+                  featured.tracks[0].previewAudioAsset.visibility
+                )
               : null,
             downloadPolicy: featured.tracks[0]?.downloadPolicy ?? 'NONE',
           }
@@ -231,7 +254,10 @@ export class PrismaPublicRepository implements PublicDataRepository {
         durationSeconds: t.durationSeconds,
         downloadPolicy: t.downloadPolicy,
         previewAudioUrl: t.previewAudioAsset
-          ? resolveMediaUrl(t.previewAudioAsset.relativePath)
+          ? resolvePublicMediaUrl(
+              t.previewAudioAsset.relativePath,
+              t.previewAudioAsset.visibility
+            )
           : null,
         publicDownloadUrl:
           t.downloadPolicy === 'PUBLIC' && t.publicDownloadAsset

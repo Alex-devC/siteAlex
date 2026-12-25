@@ -1,10 +1,21 @@
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import dotenv from 'dotenv';
 import {z} from 'zod';
 
-// Carrega .env da raiz ou do diretório backend/, sem sobrescrever variáveis já definidas no ambiente.
-dotenv.config({path: path.resolve(process.cwd(), '.env')});
-dotenv.config({path: path.resolve(process.cwd(), 'backend/.env')});
+/**
+ * Raiz real do repositório, independente do diretório de execução (cwd).
+ * Este arquivo reside em:
+ *   - dev:  <repo>/backend/src/config/env.ts
+ *   - prod: <repo>/backend/dist/config/env.js
+ * Em ambos os casos, três níveis acima correspondem à raiz do monorepo.
+ */
+const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
+export const REPO_ROOT = path.resolve(CURRENT_DIR, '..', '..', '..');
+
+// Carrega .env da raiz ou de backend/, independente do cwd e sem sobrescrever variáveis já definidas.
+dotenv.config({path: path.join(REPO_ROOT, '.env')});
+dotenv.config({path: path.join(REPO_ROOT, 'backend', '.env')});
 
 const booleanString = z
   .enum(['true', 'false'])
@@ -108,6 +119,11 @@ export type AppEnv = Omit<z.infer<typeof envSchema>, 'FRONTEND_ORIGIN' | 'STORAG
 
 let cachedEnv: AppEnv | null = null;
 
+export function resolveStorageRoot(configuredRoot: string): string {
+  const trimmed = configuredRoot.trim();
+  return path.isAbsolute(trimmed) ? path.resolve(trimmed) : path.resolve(REPO_ROOT, trimmed);
+}
+
 export function loadEnv(raw: NodeJS.ProcessEnv = process.env): AppEnv {
   const parsed = envSchema.safeParse(raw);
   if (!parsed.success) {
@@ -145,7 +161,7 @@ export function loadEnv(raw: NodeJS.ProcessEnv = process.env): AppEnv {
     SMTP_USER: parsed.data.SMTP_USER,
     SMTP_PASS: parsed.data.SMTP_PASS,
     allowedOrigins,
-    storageRootAbsolute: path.resolve(process.cwd(), parsed.data.STORAGE_ROOT),
+    storageRootAbsolute: resolveStorageRoot(parsed.data.STORAGE_ROOT),
   };
 }
 

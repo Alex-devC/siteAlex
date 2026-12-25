@@ -74,7 +74,7 @@ export interface SeedAsset {
     | 'HERO_LOGO'
     | 'HERO_VISUAL'
     | 'ABOUT_VISUAL';
-  url: string;
+  expectedRelativePath: string;
   originalName: string;
   altText: string;
   captionLeft: string | null;
@@ -149,7 +149,7 @@ export interface SeedCollective {
   heroDescription: string;
   heroBadgeLeft: string;
   heroBadgeRight: string;
-  heroImageUrl: string;
+  heroImageRelativePath: string;
   heroImageAlt: string;
   heroImageOriginalName: string;
   aboutKicker: string;
@@ -188,8 +188,7 @@ export const SEED_COLLECTIVE: SeedCollective = {
     'Um espaço que reúne projetos musicais independentes, cada um com sua própria identidade, sonoridade e expressão artística.',
   heroBadgeLeft: '04 UNIVERSOS',
   heroBadgeRight: 'MUSIC COLLECTIVE',
-  heroImageUrl:
-    'https://lh3.googleusercontent.com/aida/ALJJyrBhyZNS0GWSrKpTeWLssMCw02O_D_bm3YU2FuPdFbE4bkZgu8gdBgpUhBJK5LF2E1QVGrRtdA7-xttTl0OJnBCJTUzOrYEBAPSG3ZUpCJa29YYQ9ZT5CAaxdFZt5MDzVzb1TVSWSMdJtvMB5mjEiqHdFJDbb6htjL0ivWmfjEGTvLUnHJRUrVYIPSb8U0JxSBcHjETTNMM6wrkfPyPqlPW-K8Jals48AEKuwOiUB6SIMdUpJonE08ctoSdcVw',
+  heroImageRelativePath: 'imagens/coletivo/hero_collective_v2.jpg',
   heroImageAlt:
     'Composição gráfica contemporânea de cultura musical, vinil e colagem editorial',
   heroImageOriginalName: 'hero_collective_v2.jpg',
@@ -281,7 +280,7 @@ export const SEED_PROJECTS: SeedProject[] = [
     assets: [
       {
         slot: 'CARD_COVER',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrDL-YHn5_Xl188xz0FUuvzOCB_DqIyfqA9Z5FOyF-apNPfrRPYBRn4YkO82m5T5qPDJI1IOQzhQs2JM8vBlpjykM-OmbK4IwVNb3r9lWOsJdNQbpVpkC6-27LgcmjK0PIQCBEYOAAdxyi3ksq82knRqE35GvqA9EEGRlguK72_e6UuyOShLvEvTPHD0pi8sZeUhdA5EniiYQV-VVEwJaEBZC2xGNO1xaEb4-2z5xgbBcYjewpsdN5E',
+        expectedRelativePath: 'imagens/projetos/endyx/endyx_card_art.jpg',
         originalName: 'endyx_card_art.jpg',
         altText:
           'Mascote oficial ENDYX X-01 em mesa de DJ com iluminação em preto, branco e vermelho',
@@ -291,7 +290,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'CARD_LOGO',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrBo6_ZqAueW_jra5vwhfXfH1CwXkmmAmUYVqEWzSRdjMT-mf_0-YbMTFrr7kvq2NRbZigHOdqmU7MEFK2KhxnrGAm0cKFi94M2U0sH5kS3tJDWraXHdcbRueL6PXXwtsdmTweS8P2oLvBCnmGv0gc-aLI_c4qBjiY3PYigyOiZ-whJgP1BNVCqxF3iEWpHKBcTNQwXF4NCgd5P3Qs88Vb-gE-r93qaQM3X4Z5i-3o0NjwBR',
+        expectedRelativePath: 'imagens/projetos/endyx/endyx_logo.jpg',
         originalName: 'endyx_logo.jpg',
         altText: 'Logo oficial ENDYX X-01',
         captionLeft: null,
@@ -300,7 +299,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'HERO_LOGO',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrAKQeuctrvOAaEVteLpuuewWCkWx8-b9SD8Ld0oJET8fozqLQrNXoOEaCRoJlNtObctXY4jof4Zyi1R7adnr1y7eztGlMJ4UDIbDzEQhF-_rflsiH70vBwjXyiuxtFFkkar4DeuYsI6UcGOqocdZcBYWoQOKIPuhSzldUZKnZJqpElAI95eaUn7qqzDpTHMmrzF8ktTNUBDLR2h30dUTKzlGtZqHlM6td8VtTiFxs5rPI47fsAafPYp9g',
+        expectedRelativePath: 'imagens/projetos/endyx/endyx_logo_hero.jpg',
         originalName: 'endyx_logo_hero.jpg',
         altText: 'ENDYX',
         captionLeft: null,
@@ -309,7 +308,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'HERO_VISUAL',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrAtixX1VrIHlBGO74cW5yqGggz0eHig9peVoXcYmJJc-GRMGBmbf6B5IkFkCygPnreGH900BH8mvXKffpn5KUIuoepfTBefl6ezrJKZjXFEpm0dADSR-q3jeSWyk36ccyfAARqKu7c_0YTiQ_h8cpT6v1RPBiHrSIiKvg712P1JlSkAQmKOWxXlVWE0oCMROwuu7rbIWOkm8lbHIEfKb7okNm9wR9Hvnu-9MyQ-JGC9nWHMpKbkJlLXmnIL',
+        expectedRelativePath: 'imagens/projetos/endyx/endyx_hero_mascot.jpg',
         originalName: 'endyx_hero_mascot.jpg',
         altText:
           'Mascote oficial ENDYX em pose icônica com iluminação vermelha cinematográfica',
@@ -319,7 +318,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'ABOUT_VISUAL',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrDEP-CzkzdxzzmNi_Cusyx-wvWXRQYDsVUqarhMh1CMVftIMZ6bGB_jOozzr0IkLr9bsZMrd808_HyjueuraSaMbjkELbAj2yyRszoaLnQDLcpQC7ncq0nZgCJtPxqh2vSLCdTrmsstnbbdgLzCLABuLCjcAfp0DMGK4ugRM7v9f1ucPnKshqsvyu3wfk9HjcnAO7Esnj-9-nv6wGrdxOy8dwjlOHoSUz9y2HWhJuW1cTjAftEiOdruV0k',
+        expectedRelativePath: 'imagens/projetos/endyx/endyx_about_pose.jpg',
         originalName: 'endyx_about_pose.jpg',
         altText:
           'Mascote oficial ENDYX X-01 de braços cruzados com capacete e visor vermelho',
@@ -436,7 +435,7 @@ export const SEED_PROJECTS: SeedProject[] = [
     assets: [
       {
         slot: 'CARD_COVER',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrCVhrCgVHq6n8iUHSRsuuPYQor5L7YxFUX1_2z9AH_vIXBCjo6K9BIRPkga1bOvEN0lOa7Pl1q-p6YQql9Yr-ianOKE0K1qjNff3xhsmbO-Bv13YhGjVY4fr0qyVAwTwahnSG5ULt4XAqFwuJ5Ek_rFKvov2UePzDPmqkvttkd4anFxkpJRDtjdue8fhS8Rqr1_ibBDoa6ifGTKFkzOP6jZeDB5iHC266zfoc-jGsMWpZx9LEBGkKFD',
+        expectedRelativePath: 'imagens/projetos/orvixi/project_orvixi.jpg',
         originalName: 'project_orvixi.jpg',
         altText:
           'Atmosfera tropical com palmeiras e pôr do sol dourado em verde escuro para Orvixi',
@@ -446,7 +445,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'CARD_LOGO',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrA0uITiovL8ZJt7l8Kfwl-HAw0S79tJNZFXqJrndWjc48MiH5U5M2YWrdHXytZI5N9fy1H2v_DJB6-zOVfdvg_IsQv8uuG7YsVpzjUYWOQwAOlLLsqaIokxP4g0UmEYyd4_weXksUg0hGeF9OnhYTzwD3l1csJahk0RMvWZQ8h1Cn3UZ_yCkF_IbQDUUnLW_YO51xF7T2C406hMWeMC_FKVAC_y7UkPyGIX6frHRuE46q4XovOuJfarKw',
+        expectedRelativePath: 'imagens/projetos/orvixi/logo-tropical-orvixi-com-palmeira-e-p-r-8d738d.png',
         originalName: 'logo-tropical-orvixi-com-palmeira-e-p-r-8d738d.png',
         altText: 'Logo oficial ORVIXI',
         captionLeft: null,
@@ -455,7 +454,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'HERO_LOGO',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrA0uITiovL8ZJt7l8Kfwl-HAw0S79tJNZFXqJrndWjc48MiH5U5M2YWrdHXytZI5N9fy1H2v_DJB6-zOVfdvg_IsQv8uuG7YsVpzjUYWOQwAOlLLsqaIokxP4g0UmEYyd4_weXksUg0hGeF9OnhYTzwD3l1csJahk0RMvWZQ8h1Cn3UZ_yCkF_IbQDUUnLW_YO51xF7T2C406hMWeMC_FKVAC_y7UkPyGIX6frHRuE46q4XovOuJfarKw',
+        expectedRelativePath: 'imagens/projetos/orvixi/logo-tropical-orvixi-com-palmeira-e-p-r-8d738d.png',
         originalName: 'logo-tropical-orvixi-com-palmeira-e-p-r-8d738d.png',
         altText: 'Logotipo oficial ORVIXI',
         captionLeft: null,
@@ -464,7 +463,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'HERO_VISUAL',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrAfVNILka8aYI2NjBfgQ4_x0fc234pQQ5xMWJ-Mztet-wALv9CYbG5AvsHC6zPd5-xIFAIvr2KfjmZm-WccXnRupSDtn01aEU7kfAvhJMisEVbJX26pKTnQnsjn0yhcfs2uN9ZgZyA3KCNhAaM_fCFWKC6PcV2sHYZADZJJyMlfScF3fkwFX3KqzedyH32AYh8xHQKmV3F9MT2UVhcTtHXTrAotJCwS0WIvjF5j7b9bbX0F229psih_mESYAK6V',
+        expectedRelativePath: 'imagens/projetos/orvixi/orvixi_hero_tropical.jpg',
         originalName: 'orvixi_hero_tropical.jpg',
         altText: 'Palmeiras tropicais brasileiras ao pôr do sol dourado',
         captionLeft: 'REGGAE & SKA MODERNO',
@@ -473,7 +472,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'ABOUT_VISUAL',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrDnfoxBs9zmKUiOPEoXeBo9Shspo5beZdroshlVeFa5qlgn-t5hBuIrFwYDeVdgo7vtrV_4DNTLtmKClFUns-yg7pgF6gTGNxsR_QtZj8M3LPRCfs7Edu2wPZsTeahtUWlKORrabEPtTfWvpZTofpohPLkr2phsb_iSnLh7JuA_jgcg2LVAphDusZCS03I_ijOuPcKV2zyPXieSALUtAnUVpim5h_Uga3h1QD_9NbMgdqpEqAzWleHVtAK--Q',
+        expectedRelativePath: 'imagens/projetos/orvixi/orvixi_vibe_studio.jpg',
         originalName: 'orvixi_vibe_studio.jpg',
         altText:
           'Instrumentos musicais brasileiros, discos de vinil e folhagens tropicais sob luz natural dourada',
@@ -589,7 +588,7 @@ export const SEED_PROJECTS: SeedProject[] = [
     assets: [
       {
         slot: 'CARD_COVER',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrAb5WP3OfplZR5tPSt2v8k473yVSXAR5zxfQ1lG7f8pOyWoEJYJO6lyBW-rTpyo07pX58JMLKLpONRP6eD76F0YlPpuXJxOVL02mjYXKsb6gURx63oW_Cs-YimmRx-W2h3-pRo228THkrM9z5ZcGCE0cOqyjqp8F-mjUoW_drPogtmMFJkmDER8g73JgpjI0z0GIG2SiTNHD2uKjSwWleleV4zwJXH1viLr4BfXz7EKI32wTM0cdNHM-g',
+        expectedRelativePath: 'imagens/projetos/luninho-kids/project_luninho.jpg',
         originalName: 'project_luninho.jpg',
         altText:
           'Arte visual alegre, colorida e musical para o projeto infantil Luninho Kids',
@@ -599,7 +598,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'HERO_LOGO',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrBLHxNvi7PheQZZJlTpPY6xwlnEh8SCJ66JkRcimI9flle-pNavK9pH7ce7vNkkB6686N1DvtL_aO3Zoc9RURQUcmF_iaSxL86tzB3r8E-b7Wvm-CLFhEImoFyDEMKVG-sdf5zPklUm7OO2-BYv0XV6sd5RSiObyWNf5GObc17AwzJlfJzIK-znUEJNIlorDt7a5uOZ01qeGsY9ZKUiOi4ejiNgPsTFn2FUl1qP64QWd6ZSyFHH6HdpUpGWGfg',
+        expectedRelativePath: 'imagens/projetos/luninho-kids/luninho_mascot_logo.jpg',
         originalName: 'luninho_mascot_logo.jpg',
         altText:
           'Modelo ilustrativo do mascote Luninho Kids: lua sorridente com perninhas e traços infantis',
@@ -609,7 +608,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'HERO_VISUAL',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrCB2vZXPg3ZyV5ZHflQofYUPXagMBSnZCaYmU1CcdM952NefWfIJg6cpu7SEhD_tpyX_x9FJI2OIzw_a4d-4mG7g63ouObSrclFD_PPkrpecISUEli0ylHFCGhPcIDCl6e-aZTM5w7v7CvMFc6CeMNn04IEUMvZiGmw-EApAq9BtWHBV5WuQUUXbDEvUmjR1k0nBytXpgBj25Qzh-di1YkayGVuXoVg_Tb9Tz-nXBYzxAhIPPR9-jZ1JtnNZg',
+        expectedRelativePath: 'imagens/projetos/luninho-kids/luninho_hero_world.jpg',
         originalName: 'luninho_hero_world.jpg',
         altText:
           'Ilustração lúdica de céu estrelado e nuvens suaves do universo Luninho Kids',
@@ -619,7 +618,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'ABOUT_VISUAL',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrD3PvEl8ZsVxoo5z_admKeRsrSfEEnAz3bMYtnCSeL45f6SMnQzFFS6jjPO2fMyCMK4PhAmhEpQ_oEHvUWHYBPebDcDNvdKU0LYIifgQtMmAuvDRJ9KEfsGaAqUdZhR3WN7FjBpaHZE0LXqUKqOwxAEd9k-COVNrSyFvDWovpEtQdNXocoL7XssiB05hbNAuxYQLFZzkanHyPF2ltNpm6DBDlwUdQQ5sorI6_JHxEXDXCMMKFHeYqnvqV6yvQg',
+        expectedRelativePath: 'imagens/projetos/luninho-kids/luninho_about_music.jpg',
         originalName: 'luninho_about_music.jpg',
         altText: 'Ilustração musical infantil com xilofone, ukulele e notas musicais',
         captionLeft: null,
@@ -734,7 +733,7 @@ export const SEED_PROJECTS: SeedProject[] = [
     assets: [
       {
         slot: 'CARD_BG',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrALKxZ2Ae4wPUljCj2v7St0mWTheC1AoydBQZNehgyO-EVf9PmO3ap6wH-VtjTz9dtSwNN5fpy2Z4DLjeWLSlodrIo---38sm4i8gtFFBpU0tXHFXygnIpnRQxuG9ziGSgCG8M9aGcFXlvf6VCTa1e58Vof7fIDlQo81FLRbaEoXLuwsAwEE68fZ-kP4ibDuVvofgvpPkGpWshzEIflNaWJme1poIubg0a-86ZbfxHZ9oe8PqthEw',
+        expectedRelativePath: 'imagens/projetos/grito-220/grito_card_bg.jpg',
         originalName: 'grito_card_bg.jpg',
         altText: 'Textura urbana punk com papel rasgado, concreto e tinta spray vermelha',
         captionLeft: null,
@@ -743,7 +742,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'CARD_LOGO',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrBCJgnov0FvfdcgjfGRBLoAlHA4mP8IPkxBIw35Z5MXKmGaS_Y8_Ocailoi-alE96zNH9Y615HRsgqL5sHUHd5yA1pnpoetFEIhYcZesMYJBIGiNEWKqBWvuCSjh7cab5No5TIs5nnyIPTofZVRVbgh1JLqdYayhnNDqJDLIgFP639bYaqA8NAC76UQBTDb8gAqvoEKleu3WQUW2b2VtlKlr-GYb59br-3IVUn9vBspwpMZ_wVRbisJSg',
+        expectedRelativePath: 'imagens/projetos/grito-220/emblema-punk-grito-220-1bdecc.png',
         originalName: 'emblema-punk-grito-220-1bdecc.png',
         altText: 'Emblema oficial punk e skate GRITO 220',
         captionLeft: null,
@@ -752,7 +751,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'HERO_LOGO',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrBCJgnov0FvfdcgjfGRBLoAlHA4mP8IPkxBIw35Z5MXKmGaS_Y8_Ocailoi-alE96zNH9Y615HRsgqL5sHUHd5yA1pnpoetFEIhYcZesMYJBIGiNEWKqBWvuCSjh7cab5No5TIs5nnyIPTofZVRVbgh1JLqdYayhnNDqJDLIgFP639bYaqA8NAC76UQBTDb8gAqvoEKleu3WQUW2b2VtlKlr-GYb59br-3IVUn9vBspwpMZ_wVRbisJSg',
+        expectedRelativePath: 'imagens/projetos/grito-220/emblema-punk-grito-220-1bdecc.png',
         originalName: 'emblema-punk-grito-220-1bdecc.png',
         altText: 'Emblema oficial GRITO 220',
         captionLeft: null,
@@ -761,7 +760,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'HERO_VISUAL',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrCS2A80nFpQDKIkvZyISarQd3A2suL1Rb2vmnUCVA5nRyCrSlI40Sv1CZIp43PNbYEVmk_hlwpYKJSQxZqWkbpUyi7H75Bvh-ojl-STzgCjINO5kcgYXhNeq5zVXVVMzb6hwXRadcbkkehsajI5W36JIiuiql5nAzRSb_YaHctwP1rGpvbcZOz2qBDYUhkhI_rTOv-ob7ZihRfEI9UsNTKR2a7kyHtTnpcypVTpwZLc7EYSF4pe5Ry4flU',
+        expectedRelativePath: 'imagens/projetos/grito-220/grito_hero_poster.jpg',
         originalName: 'grito_hero_poster.jpg',
         altText: 'Colagem urbana de cartazes punk, textura de concreto e grafismo de rua',
         captionLeft: 'PUNK / ALTERNATIVE / UNDERGROUND',
@@ -770,7 +769,7 @@ export const SEED_PROJECTS: SeedProject[] = [
       },
       {
         slot: 'ABOUT_VISUAL',
-        url: 'https://lh3.googleusercontent.com/aida/ALJJyrCgJf3V2y5Pl6THvTSb7jbnYOtXoBTm5t8zov-ZxCey5i8haheQBJor-Z2uaD4G4Yn_2DXWk0NbxfqmkVzhdLhzMYGxZ2wQcZgVtg4a4QltI2zL6641OaVDSfA2pWh_wAaEeCQmw0yB78VClFxm_f-uhF54Wcsu5vd4Hea2VuVrHRQHQs4Bv3sq9NiwXPqH1pVbMZMxY-j87_lZZIBO4j-VG2i064LDQAZGEzT5aGGhcaRd4rGJI3DmfZU',
+        expectedRelativePath: 'imagens/projetos/grito-220/grito_about_zine.jpg',
         originalName: 'grito_about_zine.jpg',
         altText: 'Composição editorial estilo fanzine independente sobre concreto escuro',
         captionLeft: null,
