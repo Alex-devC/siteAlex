@@ -1,0 +1,478 @@
+// =============================================================================
+// ALEX FABIANO LONGO — Music Collective
+// Schema Prisma ALTERNATIVO (ESPELHO) — MySQL
+//
+// ATENÇÃO:
+// - NÃO utilize PostgreSQL e MySQL simultaneamente.
+// - O banco principal do projeto é PostgreSQL (backend/prisma/schema.prisma).
+// - Utilize este arquivo apenas se optar por implantar com MySQL:
+//   npx prisma generate --schema=prisma/schema.mysql.prisma
+//   npx prisma migrate deploy --schema=prisma/schema.mysql.prisma
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// ENUMS DE DOMÍNIO
+// -----------------------------------------------------------------------------
+
+enum ProjectStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum HomeCardVariant {
+  FULL_SPLIT_DARK
+  POSTER_VERTICAL
+  PLAYFUL_WIDE
+  ZINE_SPREAD
+}
+
+enum SonicLayout {
+  STACKED
+  GRID_2X2
+}
+
+enum WaveformVariant {
+  BARS
+  ORGANIC
+  MELODY
+  PUNK
+}
+
+enum RadiusScale {
+  SHARP
+  SOFT
+  ROUNDED
+}
+
+enum BorderWeight {
+  THIN
+  BOLD
+}
+
+enum ProjectAssetSlot {
+  CARD_COVER
+  CARD_LOGO
+  CARD_BG
+  HERO_LOGO
+  HERO_VISUAL
+  ABOUT_VISUAL
+  RELEASE_COVER
+}
+
+enum StreamingPlatform {
+  SPOTIFY
+  APPLE_MUSIC
+  YOUTUBE_MUSIC
+  AMAZON_MUSIC
+  DEEZER
+  TIDAL
+}
+
+enum ReleaseType {
+  SINGLE
+  EP
+  ALBUM
+  REMIX_PACK
+  OTHER
+}
+
+enum ReleaseStatus {
+  DRAFT
+  UPCOMING
+  RELEASED
+  ARCHIVED
+}
+
+enum DownloadPolicy {
+  NONE
+  PUBLIC
+  DJ_NETWORK
+}
+
+enum MediaCategory {
+  IMAGENS
+  FOTOS
+  MUSICAS
+  PREVIEWS
+  DJ_NETWORK
+  DOCUMENTOS
+  OUTROS
+}
+
+enum DjSubcategory {
+  STEMS
+  INSTRUMENTAIS
+  VOCAIS
+  REMIXES
+  PROMOCIONAIS
+}
+
+enum MediaVisibility {
+  PUBLIC
+  PRIVATE_DJ
+  ADMIN_ONLY
+}
+
+enum UserRole {
+  ADMIN
+  DJ_MEMBER
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum DjRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// -----------------------------------------------------------------------------
+// PORTAL DO COLETIVO
+// -----------------------------------------------------------------------------
+
+model CollectiveSettings {
+  id               String      @id @default("default")
+  brandName        String
+  subtitle         String
+  heroKicker       String
+  heroTitle        String
+  heroDescription  String      @db.Text
+  heroBadgeLeft    String?
+  heroBadgeRight   String?
+  heroImageId      String?
+  heroImage        MediaAsset? @relation("CollectiveHeroImage", fields: [heroImageId], references: [id], onDelete: SetNull)
+  aboutKicker      String
+  aboutTitle       String
+  aboutDescription String      @db.Text
+  aboutTagLeft     String?
+  aboutTagRight    String?
+  footerCopyright  String
+  updatedAt        DateTime    @updatedAt
+}
+
+// -----------------------------------------------------------------------------
+// PROJETOS MUSICAIS E TEMAS INDEPENDENTES
+// -----------------------------------------------------------------------------
+
+model Project {
+  id                     String          @id @default(cuid())
+  slug                   String          @unique
+  displayOrder           Int             @default(0)
+  projectCode            String
+  name                   String
+  pageTitle              String
+  tagline                String          @db.Text
+  homeCardVariant        HomeCardVariant @default(FULL_SPLIT_DARK)
+  aboutBadge             String
+  aboutHeadline          String
+  aboutDescription       String          @db.Text
+  aboutMetaLeft          String?
+  aboutMetaRight         String?
+  aboutCardLabel         String?
+  aboutCardSublabel      String?
+  sonicKicker            String
+  sonicTitle             String
+  sonicCardLabel         String
+  sonicSignatureLabel    String
+  sonicLayout            SonicLayout     @default(GRID_2X2)
+  musicalStylesSummary   String?         @db.Text
+  languagesSummary       String?
+  catalogDescription     String?         @db.Text
+  downloadPublicDesc     String?         @db.Text
+  downloadRestrictedDesc String?         @db.Text
+  smartlinkUrl           String?         @db.Text
+  smartlinkLabel         String?
+  djNetworkDescription   String?         @db.Text
+  status                 ProjectStatus   @default(DRAFT)
+  isVisibleOnHome        Boolean         @default(false)
+  showUpcomingSection    Boolean         @default(false)
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  theme            ProjectTheme?
+  sonicPillars     ProjectSonicPillar[]
+  assets           ProjectAsset[]
+  streamingLinks   ProjectStreamingLink[]
+  releases         Release[]
+  tracks           Track[]
+  mediaAssets      MediaAsset[]
+  djExclusiveItems DjExclusiveAsset[]
+
+  @@index([status, isVisibleOnHome, displayOrder])
+}
+
+model ProjectTheme {
+  id              String          @id @default(cuid())
+  projectId       String          @unique
+  project         Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  waveformVariant WaveformVariant @default(BARS)
+  radiusScale     RadiusScale     @default(SHARP)
+  borderWeight    BorderWeight    @default(THIN)
+  headerStyle     String          @default("default")
+  tokensJson      Json
+  updatedAt       DateTime        @updatedAt
+}
+
+model ProjectSonicPillar {
+  id         String  @id @default(cuid())
+  projectId  String
+  project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sortOrder  Int     @default(0)
+  indexLabel String
+  title      String
+  value      String?
+
+  @@index([projectId, sortOrder])
+}
+
+model ProjectAsset {
+  id            String           @id @default(cuid())
+  projectId     String
+  project       Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  mediaAssetId  String
+  mediaAsset    MediaAsset       @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
+  slot          ProjectAssetSlot
+  altText       String
+  captionLeft   String?
+  captionRight  String?
+  isProvisional Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([projectId, slot])
+  @@index([mediaAssetId])
+}
+
+model ProjectStreamingLink {
+  id        String            @id @default(cuid())
+  projectId String
+  project   Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  platform  StreamingPlatform
+  url       String?           @db.Text
+  isActive  Boolean           @default(false)
+  sortOrder Int               @default(0)
+
+  @@unique([projectId, platform])
+  @@index([projectId, sortOrder])
+}
+
+// -----------------------------------------------------------------------------
+// LANÇAMENTOS, FAIXAS E MÚLTIPLAS VERSÕES
+// -----------------------------------------------------------------------------
+
+model Release {
+  id            String        @id @default(cuid())
+  projectId     String
+  project       Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  slug          String
+  title         String
+  releaseType   ReleaseType?
+  status        ReleaseStatus @default(DRAFT)
+  isFeatured    Boolean       @default(false)
+  releaseDate   DateTime?
+  showCountdown Boolean       @default(false)
+  presaveUrl    String?       @db.Text
+  smartlinkUrl  String?       @db.Text
+  coverAssetId  String?
+  coverAsset    MediaAsset?   @relation("ReleaseCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  tracks           Track[]
+  djExclusiveItems DjExclusiveAsset[]
+
+  @@unique([projectId, slug])
+  @@index([projectId, status, isFeatured])
+}
+
+model Track {
+  id                    String         @id @default(cuid())
+  projectId             String
+  project               Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  releaseId             String
+  release               Release        @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  sortOrder             Int            @default(0)
+  title                 String
+  versionLabel          String?
+  durationSeconds       Int?
+  releaseDate           DateTime?
+  downloadPolicy        DownloadPolicy @default(NONE)
+  streamingUrl          String?        @db.Text
+  previewAudioAssetId   String?
+  previewAudioAsset     MediaAsset?    @relation("TrackPreview", fields: [previewAudioAssetId], references: [id], onDelete: SetNull)
+  publicDownloadAssetId String?
+  publicDownloadAsset   MediaAsset?    @relation("TrackPublicDownload", fields: [publicDownloadAssetId], references: [id], onDelete: SetNull)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  djExclusiveItems DjExclusiveAsset[]
+
+  @@index([releaseId, sortOrder])
+  @@index([projectId])
+}
+
+// -----------------------------------------------------------------------------
+// BIBLIOTECA DE MÍDIA E ARMAZENAMENTO LOCAL (NOMES ORIGINAIS PRESERVADOS)
+// -----------------------------------------------------------------------------
+
+model MediaAsset {
+  id              String          @id @default(cuid())
+  originalName    String
+  storedFileName  String
+  category        MediaCategory
+  djSubcategory   DjSubcategory?
+  projectId       String?
+  project         Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  relativePath    String          @unique
+  extension       String
+  mimeType        String
+  sizeBytes       Int
+  visibility      MediaVisibility @default(ADMIN_ONLY)
+  isProvisional   Boolean         @default(false)
+  width           Int?
+  height          Int?
+  durationSeconds Int?
+  uploadedById    String?
+  uploadedBy      User?           @relation("UploadedMedia", fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  collectiveHeroRefs CollectiveSettings[] @relation("CollectiveHeroImage")
+  projectAssetRefs   ProjectAsset[]
+  releaseCoverRefs   Release[]            @relation("ReleaseCover")
+  trackPreviewRefs   Track[]              @relation("TrackPreview")
+  trackDownloadRefs  Track[]              @relation("TrackPublicDownload")
+  djExclusiveRefs    DjExclusiveAsset[]
+
+  @@index([category, djSubcategory])
+  @@index([projectId])
+  @@index([visibility])
+  @@index([extension])
+  @@index([originalName])
+}
+
+model DjExclusiveAsset {
+  id            String        @id @default(cuid())
+  projectId     String
+  project       Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  releaseId     String?
+  release       Release?      @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  trackId       String?
+  track         Track?        @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  mediaAssetId  String
+  mediaAsset    MediaAsset    @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
+  category      DjSubcategory
+  title         String
+  description   String?       @db.Text
+  isActive      Boolean       @default(true)
+  downloadCount Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([projectId, category, isActive])
+  @@index([mediaAssetId])
+}
+
+// -----------------------------------------------------------------------------
+// AUTENTICAÇÃO, SESSÕES, DJ NETWORK E AUDITORIA
+// -----------------------------------------------------------------------------
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         UserRole   @default(DJ_MEMBER)
+  status       UserStatus @default(ACTIVE)
+  djArtistName String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  lastLoginAt  DateTime?
+
+  sessions           UserSession[]
+  uploadedMedia      MediaAsset[]        @relation("UploadedMedia")
+  reviewedRequests   DjAccessRequest[]   @relation("ReviewedRequests")
+  createdInvitations DjInvitationToken[] @relation("CreatedInvitations")
+  auditLogs          AuditLog[]
+
+  @@index([role, status])
+}
+
+model UserSession {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  userAgent String?
+  ipAddress String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model DjAccessRequest {
+  id           String          @id @default(cuid())
+  name         String
+  djName       String
+  email        String
+  portfolioUrl String?         @db.Text
+  message      String?         @db.Text
+  status       DjRequestStatus @default(PENDING)
+  reviewedById String?
+  reviewedBy   User?           @relation("ReviewedRequests", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  invitation DjInvitationToken?
+
+  @@index([status, createdAt])
+  @@index([email])
+}
+
+model DjInvitationToken {
+  id          String          @id @default(cuid())
+  requestId   String          @unique
+  request     DjAccessRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  email       String
+  tokenHash   String          @unique
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdById String?
+  createdBy   User?           @relation("CreatedInvitations", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+
+  @@index([email])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action       String
+  entityType   String
+  entityId     String?
+  metadataJson Json?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+
+  @@index([action, createdAt])
+  @@index([entityType, entityId])
+  @@index([userId])
+}

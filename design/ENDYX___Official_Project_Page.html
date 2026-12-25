@@ -1,0 +1,775 @@
+<!DOCTYPE html><html lang="pt-BR" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ENDYX — Alex Fabiano Longo | Music Collective</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'obsidian': '#09090B',
+            'graphite': '#111214',
+            'graphite-elevated': '#181A1F',
+            'graphite-border': '#2A2D35',
+            'ink': '#F8F8FA',
+            'ink-muted': '#B4B6BE',
+            'endyx-red': '#D91422',
+            'endyx-red-ink': '#FFFFFF',
+            'endyx-accent': '#FF1E2D'
+          },
+          fontFamily: {
+            'display': ['"Syne"', 'sans-serif'],
+            'body': ['"DM Sans"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace']
+          },
+          fontSize: {
+            'hero-xl': ['64px', { lineHeight: '64px', letterSpacing: '-0.03em', fontWeight: '800' }],
+            'hero-xl-mobile': ['36px', { lineHeight: '38px', letterSpacing: '-0.025em', fontWeight: '800' }],
+            'section-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.025em', fontWeight: '700' }],
+            'section-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+            'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '700' }],
+            'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0em', fontWeight: '400' }],
+            'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+            'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1em', fontWeight: '700' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.08em', fontWeight: '400' }]
+          },
+          spacing: {
+            'xs': '4px',
+            'sm': '8px',
+            'md': '16px',
+            'lg': '24px',
+            'xl': '32px',
+            '2xl': '48px',
+            '3xl': '72px',
+            '4xl': '96px'
+          },
+          borderRadius: {
+            'none': '0px',
+            'sm': '4px',
+            'md': '8px',
+            'full': '9999px'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-obsidian text-ink font-body antialiased selection:bg-endyx-red selection:text-endyx-red-ink">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-50 bg-obsidian border-b border-graphite-border">
+      <div class="max-w-7xl mx-auto px-lg md:px-xl h-20 flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <a href="#inicio" class="shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-endyx-red">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAKQeuctrvOAaEVteLpuuewWCkWx8-b9SD8Ld0oJET8fozqLQrNXoOEaCRoJlNtObctXY4jof4Zyi1R7adnr1y7eztGlMJ4UDIbDzEQhF-_rflsiH70vBwjXyiuxtFFkkar4DeuYsI6UcGOqocdZcBYWoQOKIPuhSzldUZKnZJqpElAI95eaUn7qqzDpTHMmrzF8ktTNUBDLR2h30dUTKzlGtZqHlM6td8VtTiFxs5rPI47fsAafPYp9g" alt="Logo oficial ENDYX" class="h-7 md:h-8 w-auto object-contain" data-stitch-original-src="ce9ee201a4634041===../../images/endyx_logo_hero.jpg">
+          </a>
+          <span class="hidden lg:inline-block h-5 w-px bg-graphite-border"></span>
+          <a href="../home-redesign/HomeRedesign.html" class="hidden lg:inline-flex items-center gap-xs font-mono text-label-sm text-ink-muted uppercase hover:text-ink transition-colors" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+            <span>ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+          </a>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav aria-label="Navegação principal ENDYX" class="hidden md:flex items-center gap-lg">
+          <a href="#inicio" class="font-mono text-label-sm text-ink-muted uppercase hover:text-ink transition-colors" data-design-text-token="label-sm">INÍCIO</a>
+          <a href="#sobre" class="font-mono text-label-sm text-ink-muted uppercase hover:text-ink transition-colors" data-design-text-token="label-sm">SOBRE</a>
+          <a href="#lancamentos" class="font-mono text-label-sm text-ink-muted uppercase hover:text-ink transition-colors" data-design-text-token="label-sm">LANÇAMENTOS</a>
+          <a href="#musica" class="font-mono text-label-sm text-ink-muted uppercase hover:text-ink transition-colors" data-design-text-token="label-sm">MÚSICA</a>
+          <a href="#contato" class="font-mono text-label-sm text-ink-muted uppercase hover:text-ink transition-colors" data-design-text-token="label-sm">CONTATO</a>
+        </nav>
+
+        <!-- Mobile Menu Toggle -->
+        <button id="mobile-menu-toggle" type="button" aria-label="Abrir menu de navegação" aria-expanded="false" aria-controls="mobile-nav" class="md:hidden inline-flex items-center justify-center w-10 h-10 border border-graphite-border bg-graphite-elevated text-ink rounded-sm hover:border-endyx-red transition-colors">
+          <span id="mobile-menu-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+        </button>
+      </div>
+
+      <!-- Mobile Nav Drawer -->
+      <nav id="mobile-nav" aria-label="Navegação móvel ENDYX" hidden class="md:hidden border-t border-graphite-border bg-graphite px-lg py-lg">
+        <div class="flex flex-col gap-md">
+          <a href="../home-redesign/HomeRedesign.html" class="mobile-nav-link inline-flex items-center gap-xs font-mono text-label-sm text-endyx-accent uppercase pb-sm border-b border-graphite-border" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+            <span>ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+          </a>
+          <a href="#inicio" class="mobile-nav-link font-mono text-label-md text-ink uppercase py-xs" data-design-text-token="label-md">INÍCIO</a>
+          <a href="#sobre" class="mobile-nav-link font-mono text-label-md text-ink uppercase py-xs" data-design-text-token="label-md">SOBRE</a>
+          <a href="#lancamentos" class="mobile-nav-link font-mono text-label-md text-ink uppercase py-xs" data-design-text-token="label-md">LANÇAMENTOS</a>
+          <a href="#musica" class="mobile-nav-link font-mono text-label-md text-ink uppercase py-xs" data-design-text-token="label-md">MÚSICA</a>
+          <a href="#contato" class="mobile-nav-link font-mono text-label-md text-ink uppercase py-xs" data-design-text-token="label-md">CONTATO</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="flex-1">
+
+      <!-- HERO SECTION — IDENTIDADE ENDYX -->
+      <section id="inicio" class="relative bg-obsidian border-b border-graphite-border overflow-hidden">
+        <!-- Subtle background technical grid lines -->
+        <div class="pointer-events-none absolute inset-0 opacity-20" aria-hidden="true">
+          <div class="max-w-7xl mx-auto h-full border-x border-graphite-border"></div>
+        </div>
+
+        <div class="relative max-w-7xl mx-auto px-lg md:px-xl py-xl md:py-2xl">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-center">
+
+            <!-- Left Column: Prominent Official Logo, Intro Copy, Subtle Waveform & Actions -->
+            <div class="lg:col-span-6 min-w-0 flex flex-col items-start gap-md">
+              <div class="flex items-center gap-sm">
+                <span class="w-3 h-3 bg-endyx-red inline-block"></span>
+                <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+              </div>
+
+              <h1 class="m-0 w-full max-w-xl pt-xs">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAKQeuctrvOAaEVteLpuuewWCkWx8-b9SD8Ld0oJET8fozqLQrNXoOEaCRoJlNtObctXY4jof4Zyi1R7adnr1y7eztGlMJ4UDIbDzEQhF-_rflsiH70vBwjXyiuxtFFkkar4DeuYsI6UcGOqocdZcBYWoQOKIPuhSzldUZKnZJqpElAI95eaUn7qqzDpTHMmrzF8ktTNUBDLR2h30dUTKzlGtZqHlM6td8VtTiFxs5rPI47fsAafPYp9g" alt="ENDYX" class="w-full h-auto object-contain object-left" data-stitch-original-src="ce9ee201a4634041===../../images/endyx_logo_hero.jpg">
+              </h1>
+
+              <!-- Subtle Red Electronic Waveform Accent -->
+              <div class="w-full max-w-xl flex items-center gap-md py-xs" aria-hidden="true">
+                <svg viewBox="0 0 360 28" class="w-full h-6 text-endyx-red" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                  <line x1="0" y1="14" x2="360" y2="14" stroke="#2A2D35" stroke-width="1"></line>
+                  <rect x="0" y="10" width="2" height="8" fill="currentColor" opacity="0.5"></rect>
+                  <rect x="8" y="6" width="2" height="16" fill="currentColor" opacity="0.7"></rect>
+                  <rect x="16" y="2" width="2" height="24" fill="currentColor"></rect>
+                  <rect x="24" y="7" width="2" height="14" fill="currentColor" opacity="0.8"></rect>
+                  <rect x="32" y="11" width="2" height="6" fill="currentColor" opacity="0.5"></rect>
+                  <rect x="40" y="4" width="2" height="20" fill="currentColor" opacity="0.9"></rect>
+                  <rect x="48" y="8" width="2" height="12" fill="currentColor" opacity="0.6"></rect>
+                  <rect x="56" y="1" width="2" height="26" fill="currentColor"></rect>
+                  <rect x="64" y="6" width="2" height="16" fill="currentColor" opacity="0.8"></rect>
+                  <rect x="72" y="9" width="2" height="10" fill="currentColor" opacity="0.5"></rect>
+                  <rect x="80" y="4" width="2" height="20" fill="currentColor" opacity="0.85"></rect>
+                  <rect x="88" y="10" width="2" height="8" fill="currentColor" opacity="0.45"></rect>
+                  <rect x="96" y="7" width="2" height="14" fill="currentColor" opacity="0.7"></rect>
+                  <rect x="104" y="3" width="2" height="22" fill="currentColor" opacity="0.9"></rect>
+                  <rect x="112" y="9" width="2" height="10" fill="currentColor" opacity="0.5"></rect>
+                  <rect x="120" y="11" width="2" height="6" fill="currentColor" opacity="0.4"></rect>
+                  <rect x="128" y="6" width="2" height="16" fill="currentColor" opacity="0.75"></rect>
+                  <rect x="136" y="8" width="2" height="12" fill="currentColor" opacity="0.6"></rect>
+                  <rect x="144" y="12" width="2" height="4" fill="currentColor" opacity="0.35"></rect>
+                  <rect x="152" y="9" width="2" height="10" fill="currentColor" opacity="0.5"></rect>
+                  <rect x="160" y="5" width="2" height="18" fill="currentColor" opacity="0.7"></rect>
+                  <rect x="168" y="11" width="2" height="6" fill="currentColor" opacity="0.4"></rect>
+                  <rect x="176" y="13" width="184" height="2" fill="#2A2D35"></rect>
+                </svg>
+              </div>
+
+              <p class="font-body text-title-lg text-ink max-w-xl text-pretty" data-design-text-token="title-lg">
+                Electronic music. Cinematic identity. Independent creation.
+              </p>
+
+              <div class="flex flex-wrap items-center gap-md pt-xs">
+                <a href="#lancamentos" class="inline-flex items-center gap-sm bg-endyx-red text-endyx-red-ink px-xl py-md font-mono text-label-md uppercase hover:bg-ink hover:text-obsidian transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-endyx-red">
+                  <span data-design-text-token="label-md">LATEST RELEASES</span>
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_downward</span>
+                </a>
+                <a href="#musica" class="inline-flex items-center gap-sm border border-graphite-border bg-graphite text-ink px-xl py-md font-mono text-label-md uppercase hover:border-endyx-red transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-endyx-red">
+                  <span data-design-text-token="label-md">LISTEN TO ENDYX</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Right Column: Official Mascot Key Visual (Preserved Size & Position) -->
+            <div class="lg:col-span-6">
+              <div class="relative bg-graphite border border-graphite-border p-md">
+                <div class="aspect-[3/4] max-h-96 md:max-h-none w-full bg-obsidian flex items-center justify-center overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAtixX1VrIHlBGO74cW5yqGggz0eHig9peVoXcYmJJc-GRMGBmbf6B5IkFkCygPnreGH900BH8mvXKffpn5KUIuoepfTBefl6ezrJKZjXFEpm0dADSR-q3jeSWyk36ccyfAARqKu7c_0YTiQ_h8cpT6v1RPBiHrSIiKvg712P1JlSkAQmKOWxXlVWE0oCMROwuu7rbIWOkm8lbHIEfKb7okNm9wR9Hvnu-9MyQ-JGC9nWHMpKbkJlLXmnIL" alt="Mascote oficial ENDYX em pose icônica com iluminação vermelha cinematográfica" class="w-full h-full object-contain" data-stitch-original-src="ca1d3adaded432f3===../../images/endyx_hero_mascot.jpg">
+                </div>
+                <div class="pt-md flex items-center justify-between gap-md border-t border-graphite-border mt-md">
+                  <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">ENDYX OFFICIAL IDENTITY</span>
+                  <span class="w-10 h-1 bg-endyx-red"></span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- SOBRE O PROJETO — BEYOND THE SOUND -->
+      <section id="sobre" class="bg-graphite border-b border-graphite-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-4xl">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-2xl items-center">
+
+            <!-- Left Column: Second Mascot Pose (Arms Crossed) -->
+            <div class="lg:col-span-5 order-2 lg:order-1">
+              <div class="bg-obsidian border-l-4 border-endyx-red p-md">
+                <div class="aspect-[4/3] w-full bg-obsidian flex items-center justify-center overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDEP-CzkzdxzzmNi_Cusyx-wvWXRQYDsVUqarhMh1CMVftIMZ6bGB_jOozzr0IkLr9bsZMrd808_HyjueuraSaMbjkELbAj2yyRszoaLnQDLcpQC7ncq0nZgCJtPxqh2vSLCdTrmsstnbbdgLzCLABuLCjcAfp0DMGK4ugRM7v9f1ucPnKshqsvyu3wfk9HjcnAO7Esnj-9-nv6wGrdxOy8dwjlOHoSUz9y2HWhJuW1cTjAftEiOdruV0k" alt="Mascote oficial ENDYX X-01 de braços cruzados com capacete e visor vermelho" class="w-full h-full object-contain" data-stitch-original-src="55f21bee50b518df===../../images/endyx_about_pose.jpg">
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Editorial Copy -->
+            <div class="lg:col-span-7 flex flex-col gap-lg order-1 lg:order-2">
+              <span class="font-mono text-label-sm bg-endyx-red text-endyx-red-ink px-sm py-xs self-start uppercase" data-design-text-token="label-sm">
+                SOBRE O PROJETO
+              </span>
+
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink uppercase" data-design-text-token="section-lg">
+                BEYOND THE SOUND
+              </h2>
+
+              <p class="font-body text-body-lg text-ink-muted max-w-prose text-pretty" data-design-text-token="body-lg">
+                ENDYX é um projeto de criação musical que explora diferentes possibilidades da música eletrônica, combinando experimentação sonora, atmosfera cinematográfica e identidade visual futurista.
+              </p>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- IDENTIDADE SONORA — THE SOUND OF ENDYX -->
+      <section id="identidade-sonora" class="bg-obsidian border-b border-graphite-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-4xl">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-end pb-xl border-b border-graphite-border mb-2xl">
+            <div class="lg:col-span-7 flex flex-col gap-sm">
+              <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">IDENTIDADE SONORA</span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink uppercase" data-design-text-token="section-lg">
+                THE SOUND OF ENDYX
+              </h2>
+            </div>
+            <div class="lg:col-span-5 flex lg:justify-end">
+              <span class="w-16 h-1 bg-endyx-red"></span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-stretch">
+            <!-- Visual Sonic Spectrum Artwork -->
+            <div class="lg:col-span-7 bg-graphite border border-graphite-border p-xl flex flex-col justify-between gap-lg">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">SONIC ARCHITECTURE</span>
+                <span class="w-2 h-2 bg-endyx-red"></span>
+              </div>
+
+              <div class="py-md" aria-hidden="true">
+                <svg viewBox="0 0 640 120" class="w-full h-28" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                  <line x1="0" y1="60" x2="640" y2="60" stroke="#2A2D35" stroke-width="1"></line>
+                  <line x1="0" y1="30" x2="640" y2="30" stroke="#181A1F" stroke-width="1"></line>
+                  <line x1="0" y1="90" x2="640" y2="90" stroke="#181A1F" stroke-width="1"></line>
+                  <!-- Symmetric electronic spectrum bars -->
+                  <rect x="16" y="48" width="4" height="24" fill="#F8F8FA" opacity="0.25"></rect>
+                  <rect x="32" y="38" width="4" height="44" fill="#F8F8FA" opacity="0.35"></rect>
+                  <rect x="48" y="28" width="4" height="64" fill="#D91422" opacity="0.6"></rect>
+                  <rect x="64" y="42" width="4" height="36" fill="#F8F8FA" opacity="0.3"></rect>
+                  <rect x="80" y="18" width="4" height="84" fill="#D91422" opacity="0.85"></rect>
+                  <rect x="96" y="32" width="4" height="56" fill="#F8F8FA" opacity="0.45"></rect>
+                  <rect x="112" y="10" width="4" height="100" fill="#D91422"></rect>
+                  <rect x="128" y="24" width="4" height="72" fill="#F8F8FA" opacity="0.6"></rect>
+                  <rect x="144" y="36" width="4" height="48" fill="#D91422" opacity="0.7"></rect>
+                  <rect x="160" y="16" width="4" height="88" fill="#D91422" opacity="0.9"></rect>
+                  <rect x="176" y="44" width="4" height="32" fill="#F8F8FA" opacity="0.35"></rect>
+                  <rect x="192" y="26" width="4" height="68" fill="#D91422" opacity="0.75"></rect>
+                  <rect x="208" y="6" width="4" height="108" fill="#D91422"></rect>
+                  <rect x="224" y="22" width="4" height="76" fill="#F8F8FA" opacity="0.7"></rect>
+                  <rect x="240" y="34" width="4" height="52" fill="#D91422" opacity="0.8"></rect>
+                  <rect x="256" y="14" width="4" height="92" fill="#D91422"></rect>
+                  <rect x="272" y="28" width="4" height="64" fill="#F8F8FA" opacity="0.55"></rect>
+                  <rect x="288" y="40" width="4" height="40" fill="#D91422" opacity="0.65"></rect>
+                  <rect x="304" y="18" width="4" height="84" fill="#D91422" opacity="0.9"></rect>
+                  <rect x="320" y="8" width="4" height="104" fill="#F8F8FA" opacity="0.85"></rect>
+                  <rect x="336" y="24" width="4" height="72" fill="#D91422"></rect>
+                  <rect x="352" y="36" width="4" height="48" fill="#F8F8FA" opacity="0.45"></rect>
+                  <rect x="368" y="16" width="4" height="88" fill="#D91422" opacity="0.85"></rect>
+                  <rect x="384" y="30" width="4" height="60" fill="#F8F8FA" opacity="0.5"></rect>
+                  <rect x="400" y="42" width="4" height="36" fill="#D91422" opacity="0.6"></rect>
+                  <rect x="416" y="20" width="4" height="80" fill="#D91422" opacity="0.9"></rect>
+                  <rect x="432" y="12" width="4" height="96" fill="#F8F8FA" opacity="0.7"></rect>
+                  <rect x="448" y="28" width="4" height="64" fill="#D91422" opacity="0.8"></rect>
+                  <rect x="464" y="38" width="4" height="44" fill="#F8F8FA" opacity="0.4"></rect>
+                  <rect x="480" y="22" width="4" height="76" fill="#D91422" opacity="0.85"></rect>
+                  <rect x="496" y="34" width="4" height="52" fill="#F8F8FA" opacity="0.5"></rect>
+                  <rect x="512" y="16" width="4" height="88" fill="#D91422"></rect>
+                  <rect x="528" y="32" width="4" height="56" fill="#F8F8FA" opacity="0.4"></rect>
+                  <rect x="544" y="44" width="4" height="32" fill="#D91422" opacity="0.65"></rect>
+                  <rect x="560" y="26" width="4" height="68" fill="#D91422" opacity="0.8"></rect>
+                  <rect x="576" y="38" width="4" height="44" fill="#F8F8FA" opacity="0.35"></rect>
+                  <rect x="592" y="46" width="4" height="28" fill="#D91422" opacity="0.5"></rect>
+                  <rect x="608" y="50" width="4" height="20" fill="#F8F8FA" opacity="0.25"></rect>
+                  <rect x="624" y="54" width="4" height="12" fill="#D91422" opacity="0.4"></rect>
+                </svg>
+              </div>
+
+              <div class="pt-md border-t border-graphite-border flex items-center justify-between gap-md">
+                <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">ENDYX AUDIO SIGNATURE</span>
+                <span class="w-12 h-1 bg-endyx-red"></span>
+              </div>
+            </div>
+
+            <!-- Core Creative Pillars -->
+            <div class="lg:col-span-5 flex flex-col justify-between gap-md">
+              <div class="bg-graphite border border-graphite-border p-lg flex items-center justify-between gap-md flex-1">
+                <div class="flex flex-col gap-xs">
+                  <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">01</span>
+                  <h3 class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">EXPERIMENTAÇÃO SONORA</h3>
+                </div>
+                <span class="w-2 h-8 bg-endyx-red shrink-0"></span>
+              </div>
+
+              <div class="bg-graphite border border-graphite-border p-lg flex items-center justify-between gap-md flex-1">
+                <div class="flex flex-col gap-xs">
+                  <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">02</span>
+                  <h3 class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">ATMOSFERA CINEMATOGRÁFICA</h3>
+                </div>
+                <span class="w-2 h-8 bg-endyx-red shrink-0"></span>
+              </div>
+
+              <div class="bg-graphite border border-graphite-border p-lg flex items-center justify-between gap-md flex-1">
+                <div class="flex flex-col gap-xs">
+                  <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">03</span>
+                  <h3 class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">IDENTIDADE VISUAL FUTURISTA</h3>
+                </div>
+                <span class="w-2 h-8 bg-endyx-red shrink-0"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CATÁLOGO MUSICAL — FEATURED RELEASE & ALL TRACKS -->
+      <section id="lancamentos" class="bg-graphite border-b border-graphite-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-4xl">
+
+          <!-- Section Header -->
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-lg pb-xl border-b border-graphite-border mb-2xl">
+            <div class="flex flex-col gap-sm">
+              <span class="font-mono text-label-sm bg-endyx-red text-endyx-red-ink px-sm py-xs self-start uppercase" data-design-text-token="label-sm">CATÁLOGO OFICIAL</span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink uppercase" data-design-text-token="section-lg">
+                RELEASES &amp; CATALOG
+              </h2>
+            </div>
+            <p class="font-body text-body-md text-ink-muted max-w-md" data-design-text-token="body-md">
+              Descoberta, audição e distribuição oficial das produções do projeto ENDYX.
+            </p>
+          </div>
+
+          <!-- 1. FEATURED RELEASE — MAIN TRACK -->
+          <div class="bg-obsidian border border-graphite-border mb-2xl">
+            <div class="px-lg py-sm border-b border-graphite-border bg-graphite-elevated flex flex-wrap items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <span class="w-2 h-2 bg-endyx-red inline-block"></span>
+                <span class="font-mono text-label-sm text-ink uppercase" data-design-text-token="label-sm">FEATURED RELEASE</span>
+              </div>
+              <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">LANÇAMENTO EM DESTAQUE</span>
+            </div>
+
+            <div class="p-lg md:p-xl grid grid-cols-1 lg:grid-cols-12 gap-xl items-center">
+              <!-- Large Album Artwork -->
+              <div class="lg:col-span-5">
+                <div class="aspect-square w-full bg-graphite-elevated border border-dashed border-graphite-border flex flex-col items-center justify-center gap-md p-xl">
+                  <div class="w-20 h-20 border border-graphite-border flex items-center justify-center">
+                    <span class="material-symbols-outlined text-section-lg text-ink-muted" aria-hidden="true">album</span>
+                  </div>
+                  <span class="font-mono text-label-sm text-ink-muted uppercase text-center" data-design-text-token="label-sm">CAPA DO LANÇAMENTO</span>
+                </div>
+              </div>
+
+              <!-- Track Details, Visual Player & Actions -->
+              <div class="lg:col-span-7 flex flex-col gap-lg min-w-0">
+                <!-- Metadata Row -->
+                <div class="flex flex-wrap items-center gap-sm">
+                  <span class="font-mono text-label-sm bg-graphite-elevated border border-graphite-border text-ink px-sm py-xs uppercase" data-design-text-token="label-sm">ENDYX</span>
+                  <span class="font-mono text-label-sm border border-graphite-border text-ink-muted px-sm py-xs uppercase" data-design-text-token="label-sm">TIPO: A DEFINIR</span>
+                  <span class="font-mono text-label-sm border border-graphite-border text-ink-muted px-sm py-xs uppercase" data-design-text-token="label-sm">VERSÃO: A DEFINIR</span>
+                  <span class="font-mono text-label-sm border border-graphite-border text-ink-muted px-sm py-xs uppercase" data-design-text-token="label-sm">DATA: A DEFINIR</span>
+                </div>
+
+                <!-- Track Title -->
+                <div class="flex flex-col gap-xs">
+                  <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">FAIXA PRINCIPAL</span>
+                  <h3 class="font-display text-section-lg-mobile md:text-section-lg text-ink uppercase" data-design-text-token="section-lg">
+                    TÍTULO DO LANÇAMENTO
+                  </h3>
+                </div>
+
+                <!-- Visual Audio Playback Interface (Prototype Only) -->
+                <div class="bg-graphite border border-graphite-border p-md md:p-lg flex flex-col gap-md">
+                  <div class="flex items-center gap-md">
+                    <span class="w-12 h-12 bg-endyx-red text-endyx-red-ink flex items-center justify-center shrink-0" aria-label="Reproduzir ou pausar">
+                      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">play_arrow</span>
+                    </span>
+                    <div class="flex-1 min-w-0 flex flex-col gap-xs">
+                      <div class="flex items-center justify-between gap-sm">
+                        <span class="font-mono text-label-sm text-ink uppercase" data-design-text-token="label-sm">AUDIO PREVIEW</span>
+                        <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">00:00 / --:--</span>
+                      </div>
+                      <!-- Progress Bar + Subtle Waveform Reference -->
+                      <div class="w-full h-2 bg-obsidian border border-graphite-border relative overflow-hidden">
+                        <div class="h-full w-1/4 bg-endyx-red"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Action Bar: Streaming & Authorized Download -->
+                <div class="flex flex-wrap items-center gap-md pt-xs">
+                  <a href="#musica" class="inline-flex items-center gap-sm bg-endyx-red text-endyx-red-ink px-lg py-md font-mono text-label-md uppercase hover:bg-ink hover:text-obsidian transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-endyx-red">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">headphones</span>
+                    <span data-design-text-token="label-md">OUVIR NAS PLATAFORMAS</span>
+                  </a>
+                  <div class="inline-flex items-center gap-sm border border-graphite-border bg-graphite-elevated text-ink-muted px-lg py-md font-mono text-label-sm uppercase">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">download</span>
+                    <span data-design-text-token="label-sm">DOWNLOAD: QUANDO AUTORIZADO</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. ALL TRACKS — COMPACT MUSIC CATALOG -->
+          <div class="bg-obsidian border border-graphite-border">
+            <div class="px-lg py-md border-b border-graphite-border bg-graphite-elevated flex flex-wrap items-center justify-between gap-md">
+              <div class="flex items-center gap-sm">
+                <span class="w-2 h-2 bg-endyx-red inline-block"></span>
+                <h3 class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">ALL TRACKS</h3>
+              </div>
+              <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">SUPORTE A MÚLTIPLAS VERSÕES DE GRAVAÇÃO</span>
+            </div>
+
+            <!-- Desktop Table Header -->
+            <div class="hidden md:grid md:grid-cols-12 gap-md px-lg py-sm border-b border-graphite-border text-ink-muted font-mono text-label-sm uppercase">
+              <div class="col-span-5" data-design-text-token="label-sm">FAIXA / PROJETO</div>
+              <div class="col-span-2" data-design-text-token="label-sm">VERSÃO</div>
+              <div class="col-span-2" data-design-text-token="label-sm">DATA / DURAÇÃO</div>
+              <div class="col-span-3 text-right" data-design-text-token="label-sm">AÇÕES</div>
+            </div>
+
+            <!-- Track Rows (Neutral Placeholders Ready for Real Releases) -->
+            <div class="divide-y divide-graphite-border">
+
+              <!-- Track Row 01 (Public Download Authorized Example State) -->
+              <div class="px-lg py-md grid grid-cols-12 gap-md items-center hover:bg-graphite-elevated transition-colors">
+                <div class="col-span-8 md:col-span-5 flex items-center gap-md min-w-0">
+                  <span class="w-12 h-12 bg-graphite border border-graphite-border flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-title-lg text-ink-muted" aria-hidden="true">album</span>
+                  </span>
+                  <div class="min-w-0 flex flex-col">
+                    <span class="font-display text-body-md text-ink uppercase truncate" data-design-text-token="body-md">FAIXA 01 — A DEFINIR</span>
+                    <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">ENDYX</span>
+                  </div>
+                </div>
+                <div class="hidden md:flex md:col-span-2 items-center">
+                  <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">VERSÃO A DEFINIR</span>
+                </div>
+                <div class="hidden md:flex md:col-span-2 items-center gap-sm font-mono text-label-sm text-ink-muted uppercase">
+                  <span data-design-text-token="label-sm">--/--/----</span>
+                  <span>•</span>
+                  <span data-design-text-token="label-sm">--:--</span>
+                </div>
+                <div class="col-span-4 md:col-span-3 flex items-center justify-end gap-sm">
+                  <span class="w-9 h-9 bg-endyx-red text-endyx-red-ink flex items-center justify-center shrink-0" title="Reproduzir">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                  </span>
+                  <span class="w-9 h-9 border border-graphite-border bg-graphite text-ink-muted flex items-center justify-center shrink-0" title="Plataformas de streaming">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">headphones</span>
+                  </span>
+                  <span class="w-9 h-9 border border-endyx-red bg-graphite text-ink flex items-center justify-center shrink-0" title="Download público autorizado">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">download</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Track Row 02 (Restricted DJ Network Material Example State) -->
+              <div class="px-lg py-md grid grid-cols-12 gap-md items-center hover:bg-graphite-elevated transition-colors">
+                <div class="col-span-8 md:col-span-5 flex items-center gap-md min-w-0">
+                  <span class="w-12 h-12 bg-graphite border border-graphite-border flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-title-lg text-ink-muted" aria-hidden="true">album</span>
+                  </span>
+                  <div class="min-w-0 flex flex-col">
+                    <span class="font-display text-body-md text-ink uppercase truncate" data-design-text-token="body-md">FAIXA 02 — A DEFINIR</span>
+                    <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">ENDYX</span>
+                  </div>
+                </div>
+                <div class="hidden md:flex md:col-span-2 items-center">
+                  <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">VERSÃO A DEFINIR</span>
+                </div>
+                <div class="hidden md:flex md:col-span-2 items-center gap-sm font-mono text-label-sm text-ink-muted uppercase">
+                  <span data-design-text-token="label-sm">--/--/----</span>
+                  <span>•</span>
+                  <span data-design-text-token="label-sm">--:--</span>
+                </div>
+                <div class="col-span-4 md:col-span-3 flex items-center justify-end gap-sm">
+                  <span class="w-9 h-9 bg-endyx-red text-endyx-red-ink flex items-center justify-center shrink-0" title="Reproduzir">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                  </span>
+                  <span class="w-9 h-9 border border-graphite-border bg-graphite text-ink-muted flex items-center justify-center shrink-0" title="Plataformas de streaming">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">headphones</span>
+                  </span>
+                  <span class="w-9 h-9 border border-graphite-border bg-obsidian text-ink-muted flex items-center justify-center shrink-0" title="Exclusivo DJ Network">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">lock</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Track Row 03 (Streaming Only / No Download Example State) -->
+              <div class="px-lg py-md grid grid-cols-12 gap-md items-center hover:bg-graphite-elevated transition-colors">
+                <div class="col-span-8 md:col-span-5 flex items-center gap-md min-w-0">
+                  <span class="w-12 h-12 bg-graphite border border-graphite-border flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-title-lg text-ink-muted" aria-hidden="true">album</span>
+                  </span>
+                  <div class="min-w-0 flex flex-col">
+                    <span class="font-display text-body-md text-ink uppercase truncate" data-design-text-token="body-md">FAIXA 03 — A DEFINIR</span>
+                    <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">ENDYX</span>
+                  </div>
+                </div>
+                <div class="hidden md:flex md:col-span-2 items-center">
+                  <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">VERSÃO A DEFINIR</span>
+                </div>
+                <div class="hidden md:flex md:col-span-2 items-center gap-sm font-mono text-label-sm text-ink-muted uppercase">
+                  <span data-design-text-token="label-sm">--/--/----</span>
+                  <span>•</span>
+                  <span data-design-text-token="label-sm">--:--</span>
+                </div>
+                <div class="col-span-4 md:col-span-3 flex items-center justify-end gap-sm">
+                  <span class="w-9 h-9 bg-endyx-red text-endyx-red-ink flex items-center justify-center shrink-0" title="Reproduzir">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                  </span>
+                  <span class="w-9 h-9 border border-graphite-border bg-graphite text-ink-muted flex items-center justify-center shrink-0" title="Plataformas de streaming">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">headphones</span>
+                  </span>
+                  <span class="w-9 h-9 border border-graphite-border bg-obsidian text-ink-muted opacity-40 flex items-center justify-center shrink-0" title="Download não disponível">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">remove</span>
+                  </span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 3 & 4. STREAMING PLATFORMS & DOWNLOADS ARCHITECTURE -->
+      <section id="musica" class="bg-obsidian border-b border-graphite-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-4xl flex flex-col gap-2xl">
+
+          <!-- Streaming Platforms: Central Smartlink vs Individual Destinations -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+            <div class="lg:col-span-5 flex flex-col gap-md">
+              <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">STREAMING &amp; DISTRIBUIÇÃO</span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink uppercase" data-design-text-token="section-lg">
+                LISTEN TO ENDYX
+              </h2>
+              <p class="font-body text-body-md text-ink-muted max-w-prose" data-design-text-token="body-md">
+                Acesso centralizado via Smartlink oficial e destinos individuais quando configurados para cada lançamento.
+              </p>
+
+              <!-- Central Smartlink Card -->
+              <div class="bg-graphite border-l-4 border-endyx-red border-y border-r border-graphite-border p-lg flex items-center justify-between gap-md mt-sm">
+                <div class="flex flex-col gap-xs">
+                  <span class="font-mono text-label-sm text-endyx-accent uppercase" data-design-text-token="label-sm">SMARTLINK CENTRAL</span>
+                  <span class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">DESTINO UNIFICADO</span>
+                  <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">Aguardando configuração</span>
+                </div>
+                <span class="material-symbols-outlined text-title-lg text-ink-muted shrink-0" aria-hidden="true">hub</span>
+              </div>
+            </div>
+
+            <!-- Individual Platform Slots (Non-Clickable Until Configured) -->
+            <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-md">
+              <div class="bg-graphite border border-graphite-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">SPOTIFY</span>
+                <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">Não configurado</span>
+              </div>
+              <div class="bg-graphite border border-graphite-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">APPLE MUSIC</span>
+                <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">Não configurado</span>
+              </div>
+              <div class="bg-graphite border border-graphite-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">YOUTUBE MUSIC</span>
+                <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">Não configurado</span>
+              </div>
+              <div class="bg-graphite border border-graphite-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">AMAZON MUSIC</span>
+                <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">Não configurado</span>
+              </div>
+              <div class="bg-graphite border border-graphite-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">DEEZER</span>
+                <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">Não configurado</span>
+              </div>
+              <div class="bg-graphite border border-graphite-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">TIDAL</span>
+                <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">Não configurado</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Downloads Distinction: Public vs Exclusive DJ Network -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-lg pt-xl border-t border-graphite-border">
+            <div class="bg-graphite border border-graphite-border p-xl flex flex-col justify-between gap-md">
+              <div class="flex items-center justify-between gap-md">
+                <span class="font-mono text-label-sm bg-endyx-red text-endyx-red-ink px-sm py-xs uppercase" data-design-text-token="label-sm">ACESSO PÚBLICO</span>
+                <span class="material-symbols-outlined text-title-lg text-ink" aria-hidden="true">download</span>
+              </div>
+              <h3 class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">DOWNLOADS AUTORIZADOS</h3>
+              <p class="font-body text-body-md text-ink-muted" data-design-text-token="body-md">
+                Arquivos de áudio padrão, versões estendidas e materiais promocionais quando liberados para acesso público.
+              </p>
+            </div>
+
+            <div class="bg-graphite border border-graphite-border p-xl flex flex-col justify-between gap-md">
+              <div class="flex items-center justify-between gap-md">
+                <span class="font-mono text-label-sm border border-endyx-red text-endyx-accent px-sm py-xs uppercase" data-design-text-token="label-sm">ACESSO RESTRITO • DJ NETWORK</span>
+                <span class="material-symbols-outlined text-title-lg text-endyx-accent" aria-hidden="true">lock</span>
+              </div>
+              <h3 class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">MATERIAIS EXCLUSIVOS</h3>
+              <p class="font-body text-body-md text-ink-muted" data-design-text-token="body-md">
+                Stems, instrumentais, vocais e pacotes de remix disponibilizados exclusivamente para DJs autorizados na rede.
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 5. UPCOMING RELEASES (Capable of Remaining Hidden When Unconfigured) -->
+      <section id="proximos-lancamentos" class="bg-graphite border-b border-graphite-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-4xl">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-lg pb-xl border-b border-graphite-border mb-xl">
+            <div class="flex flex-col gap-sm">
+              <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">AGENDA DE LANÇAMENTOS</span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink uppercase" data-design-text-token="section-lg">
+                UPCOMING RELEASES
+              </h2>
+            </div>
+            <span class="font-mono text-label-sm border border-graphite-border bg-obsidian text-ink-muted px-md py-xs uppercase" data-design-text-token="label-sm">
+              OCULTO QUANDO NÃO CONFIGURADO
+            </span>
+          </div>
+
+          <!-- Compact Editorial Slot for Future Release -->
+          <div class="bg-obsidian border border-dashed border-graphite-border p-lg md:p-xl grid grid-cols-1 md:grid-cols-12 gap-xl items-center">
+            <div class="md:col-span-3">
+              <div class="aspect-square bg-graphite-elevated border border-dashed border-graphite-border flex flex-col items-center justify-center gap-sm p-md">
+                <span class="material-symbols-outlined text-section-lg text-ink-muted" aria-hidden="true">schedule</span>
+                <span class="font-mono text-label-sm text-ink-muted uppercase text-center" data-design-text-token="label-sm">ARTWORK</span>
+              </div>
+            </div>
+
+            <div class="md:col-span-9 flex flex-col gap-md">
+              <div class="flex flex-wrap items-center gap-sm">
+                <span class="font-mono text-label-sm bg-graphite-elevated border border-graphite-border text-ink-muted px-sm py-xs uppercase" data-design-text-token="label-sm">STATUS: A DEFINIR</span>
+                <span class="font-mono text-label-sm border border-graphite-border text-ink-muted px-sm py-xs uppercase" data-design-text-token="label-sm">DATA PROGRAMADA: A DEFINIR</span>
+                <span class="font-mono text-label-sm border border-graphite-border text-ink-muted px-sm py-xs uppercase" data-design-text-token="label-sm">COUNTDOWN: QUANDO APLICÁVEL</span>
+              </div>
+
+              <h3 class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">
+                PRÓXIMO LANÇAMENTO — A DEFINIR
+              </h3>
+
+              <div class="flex flex-wrap items-center gap-md pt-xs">
+                <span class="inline-flex items-center gap-sm border border-graphite-border bg-graphite text-ink-muted px-lg py-sm font-mono text-label-sm uppercase">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_circle</span>
+                  <span data-design-text-token="label-sm">PREVIEW AUTORIZADO</span>
+                </span>
+                <span class="inline-flex items-center gap-sm border border-graphite-border bg-graphite text-ink-muted px-lg py-sm font-mono text-label-sm uppercase">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">bookmark_add</span>
+                  <span data-design-text-token="label-sm">PRE-SAVE (QUANDO CONFIGURADO)</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. DJ NETWORK ACCESS (Discreet Entry Point — No Public Login Form) -->
+      <section id="dj-network" class="bg-obsidian border-b border-graphite-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-xl md:py-2xl">
+          <div class="bg-graphite border border-graphite-border p-lg md:p-xl flex flex-col md:flex-row md:items-center justify-between gap-lg">
+            <div class="flex items-start gap-md">
+              <span class="w-10 h-10 bg-obsidian border border-graphite-border flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-lg text-endyx-accent" aria-hidden="true">verified_user</span>
+              </span>
+              <div class="flex flex-col gap-xs">
+                <div class="flex items-center gap-sm">
+                  <span class="font-mono text-label-sm text-endyx-accent uppercase" data-design-text-token="label-sm">DJ NETWORK</span>
+                  <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">• ÁREA RESTRITA</span>
+                </div>
+                <p class="font-body text-body-md text-ink-muted max-w-2xl" data-design-text-token="body-md">
+                  Materiais promocionais exclusivos, stems e versões para DJs disponíveis mediante autorização na área dedicada da DJ Network.
+                </p>
+              </div>
+            </div>
+
+            <span class="inline-flex items-center gap-sm border border-graphite-border bg-obsidian text-ink px-lg py-md font-mono text-label-sm uppercase shrink-0" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-body-md text-endyx-accent" aria-hidden="true">arrow_forward</span>
+              <span>ACESSO DJ NETWORK</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer id="contato" class="bg-graphite border-t-2 border-endyx-red">
+      <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-lg">
+        <div class="flex flex-col gap-xs">
+          <span class="font-display text-title-lg text-ink uppercase" data-design-text-token="title-lg">ENDYX</span>
+          <span class="font-mono text-label-sm text-ink-muted uppercase" data-design-text-token="label-sm">ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+        </div>
+
+        <a href="../home-redesign/HomeRedesign.html" class="inline-flex items-center gap-sm border border-graphite-border bg-obsidian text-ink px-lg py-sm font-mono text-label-sm uppercase hover:border-endyx-red transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-endyx-red" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+          <span>VOLTAR AO MUSIC COLLECTIVE</span>
+        </a>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var toggleBtn = document.getElementById('mobile-menu-toggle');
+      var mobileNav = document.getElementById('mobile-nav');
+      var menuIcon = document.getElementById('mobile-menu-icon');
+      var navLinks = document.querySelectorAll('.mobile-nav-link');
+
+      if (!toggleBtn || !mobileNav) return;
+
+      toggleBtn.addEventListener('click', function () {
+        var isHidden = mobileNav.hasAttribute('hidden');
+        if (isHidden) {
+          mobileNav.removeAttribute('hidden');
+          toggleBtn.setAttribute('aria-expanded', 'true');
+          if (menuIcon) menuIcon.textContent = 'close';
+        } else {
+          mobileNav.setAttribute('hidden', '');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          if (menuIcon) menuIcon.textContent = 'menu';
+        }
+      });
+
+      navLinks.forEach(function (link) {
+        link.addEventListener('click', function () {
+          mobileNav.setAttribute('hidden', '');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          if (menuIcon) menuIcon.textContent = 'menu';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

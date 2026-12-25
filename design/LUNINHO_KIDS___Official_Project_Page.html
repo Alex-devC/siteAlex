@@ -1,0 +1,710 @@
+<!DOCTYPE html><html lang="pt-BR" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LUNINHO KIDS — Alex Fabiano Longo | Music Collective</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'night-deep': '#101636',
+            'night': '#17204D',
+            'night-elevated': '#202C66',
+            'night-border': '#32418A',
+            'cloud-cream': '#FAF6EB',
+            'cloud-soft': '#F0E8D4',
+            'cloud-border': '#D8CCB0',
+            'moon-gold': '#F2B705',
+            'moon-gold-hover': '#FFC928',
+            'moon-ink': '#101636',
+            'sky-mint': '#48B8A0',
+            'ink-cream': '#FAF6EB',
+            'ink-starlight': '#CFD7F5',
+            'ink-night': '#101636',
+            'ink-night-muted': '#3B4673'
+          },
+          fontFamily: {
+            'display': ['"Syne"', 'sans-serif'],
+            'body': ['"DM Sans"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace']
+          },
+          fontSize: {
+            'hero-xl': ['64px', { lineHeight: '64px', letterSpacing: '-0.03em', fontWeight: '800' }],
+            'hero-xl-mobile': ['38px', { lineHeight: '40px', letterSpacing: '-0.025em', fontWeight: '800' }],
+            'section-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.025em', fontWeight: '700' }],
+            'section-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+            'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '700' }],
+            'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0em', fontWeight: '400' }],
+            'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+            'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1em', fontWeight: '700' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.08em', fontWeight: '400' }]
+          },
+          spacing: {
+            'xs': '4px',
+            'sm': '8px',
+            'md': '16px',
+            'lg': '24px',
+            'xl': '32px',
+            '2xl': '48px',
+            '3xl': '72px',
+            '4xl': '96px'
+          },
+          borderRadius: {
+            'none': '0px',
+            'sm': '8px',
+            'md': '14px',
+            'lg': '20px',
+            'full': '9999px'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-night-deep text-ink-cream font-body antialiased selection:bg-moon-gold selection:text-moon-ink">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-50 bg-night-deep border-b border-night-border">
+      <div class="max-w-7xl mx-auto px-lg md:px-xl h-20 flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <a href="#inicio" class="shrink-0 flex items-center gap-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-moon-gold">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBLHxNvi7PheQZZJlTpPY6xwlnEh8SCJ66JkRcimI9flle-pNavK9pH7ce7vNkkB6686N1DvtL_aO3Zoc9RURQUcmF_iaSxL86tzB3r8E-b7Wvm-CLFhEImoFyDEMKVG-sdf5zPklUm7OO2-BYv0XV6sd5RSiObyWNf5GObc17AwzJlfJzIK-znUEJNIlorDt7a5uOZ01qeGsY9ZKUiOi4ejiNgPsTFn2FUl1qP64QWd6ZSyFHH6HdpUpGWGfg" alt="Mascote Luninho Kids" class="h-11 w-11 rounded-full object-cover border-2 border-moon-gold" data-stitch-original-src="32fa26e0a9a46733===../../images/luninho_mascot_logo.jpg">
+            <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">LUNINHO KIDS</span>
+          </a>
+          <span class="hidden lg:inline-block h-5 w-px bg-night-border"></span>
+          <a href="../home-redesign/HomeRedesign.html" class="hidden lg:inline-flex items-center gap-xs font-mono text-label-sm font-normal text-ink-starlight uppercase hover:text-moon-gold transition-colors" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+            <span>ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+          </a>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav aria-label="Navegação principal Luninho Kids" class="hidden md:flex items-center gap-lg">
+          <a href="#inicio" class="font-mono text-label-sm font-normal text-ink-starlight uppercase hover:text-moon-gold transition-colors" data-design-text-token="label-sm">INÍCIO</a>
+          <a href="#sobre" class="font-mono text-label-sm font-normal text-ink-starlight uppercase hover:text-moon-gold transition-colors" data-design-text-token="label-sm">SOBRE</a>
+          <a href="#lancamentos" class="font-mono text-label-sm font-normal text-ink-starlight uppercase hover:text-moon-gold transition-colors" data-design-text-token="label-sm">LANÇAMENTOS</a>
+          <a href="#musica" class="font-mono text-label-sm font-normal text-ink-starlight uppercase hover:text-moon-gold transition-colors" data-design-text-token="label-sm">MÚSICA</a>
+          <a href="#contato" class="font-mono text-label-sm font-normal text-ink-starlight uppercase hover:text-moon-gold transition-colors" data-design-text-token="label-sm">CONTATO</a>
+        </nav>
+
+        <!-- Mobile Menu Toggle -->
+        <button id="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Abrir menu de navegação" class="md:hidden inline-flex items-center justify-center p-sm rounded-sm border border-night-border text-ink-cream hover:border-moon-gold transition-colors">
+          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        </button>
+      </div>
+
+      <!-- Mobile Navigation Drawer -->
+      <nav id="mobile-nav" aria-label="Navegação mobile Luninho Kids" hidden class="md:hidden bg-night border-t border-night-border px-lg py-md flex flex-col gap-sm">
+        <a href="#inicio" class="py-sm font-mono text-label-sm font-normal text-ink-cream uppercase border-b border-night-border" data-design-text-token="label-sm">INÍCIO</a>
+        <a href="#sobre" class="py-sm font-mono text-label-sm font-normal text-ink-cream uppercase border-b border-night-border" data-design-text-token="label-sm">SOBRE</a>
+        <a href="#lancamentos" class="py-sm font-mono text-label-sm font-normal text-ink-cream uppercase border-b border-night-border" data-design-text-token="label-sm">LANÇAMENTOS</a>
+        <a href="#musica" class="py-sm font-mono text-label-sm font-normal text-ink-cream uppercase border-b border-night-border" data-design-text-token="label-sm">MÚSICA</a>
+        <a href="#contato" class="py-sm font-mono text-label-sm font-normal text-ink-cream uppercase border-b border-night-border" data-design-text-token="label-sm">CONTATO</a>
+        <a href="../home-redesign/HomeRedesign.html" class="pt-sm inline-flex items-center gap-xs font-mono text-label-sm font-normal text-moon-gold uppercase" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+          <span>ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+        </a>
+      </nav>
+    </header>
+
+    <main class="flex-1">
+
+      <!-- 1. HERO — IDENTIDADE LUNINHO KIDS -->
+      <section id="inicio" class="bg-night-deep border-b border-night-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-3xl">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl lg:gap-2xl items-center">
+
+            <!-- Left Column: Mascot Mark + Headline + Actions -->
+            <div class="lg:col-span-6 flex flex-col items-start gap-lg">
+              <div class="inline-flex items-center gap-sm bg-night border border-night-border rounded-full px-md py-xs">
+                <span class="h-2 w-2 rounded-full bg-moon-gold"></span>
+                <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+              </div>
+
+              <!-- Mascot Illustration (Lua com perninhas e traços humanos infantis) -->
+              <div class="flex items-center gap-lg">
+                <div class="w-40 sm:w-48 rounded-lg border-2 border-moon-gold bg-night-deep p-xs overflow-hidden shrink-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBLHxNvi7PheQZZJlTpPY6xwlnEh8SCJ66JkRcimI9flle-pNavK9pH7ce7vNkkB6686N1DvtL_aO3Zoc9RURQUcmF_iaSxL86tzB3r8E-b7Wvm-CLFhEImoFyDEMKVG-sdf5zPklUm7OO2-BYv0XV6sd5RSiObyWNf5GObc17AwzJlfJzIK-znUEJNIlorDt7a5uOZ01qeGsY9ZKUiOi4ejiNgPsTFn2FUl1qP64QWd6ZSyFHH6HdpUpGWGfg" alt="Modelo ilustrativo do mascote Luninho Kids: lua sorridente com perninhas e traços infantis" class="w-full h-auto rounded-md object-cover" data-stitch-original-src="32fa26e0a9a46733===../../images/luninho_mascot_logo.jpg">
+                </div>
+                <div class="hidden sm:flex flex-col gap-xs">
+                  <span class="font-mono text-label-sm font-normal text-moon-gold uppercase" data-design-text-token="label-sm">MODELO PROVISÓRIO DO LOGO</span>
+                  <span class="font-body text-body-md text-ink-starlight text-pretty" data-design-text-token="body-md">
+                    Pronto para receber a arte oficial do mascote Luninho.
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-sm">
+                <h1 class="font-display text-hero-xl-mobile md:text-hero-xl text-ink-cream uppercase tracking-tight" data-design-text-token="hero-xl">
+                  LUNINHO KIDS
+                </h1>
+                <p class="font-body text-body-lg text-ink-starlight max-w-prose text-pretty" data-design-text-token="body-lg">
+                  Música infantil. Imaginação, leveza e alegria em cada nota.
+                </p>
+              </div>
+
+              <!-- Hero Actions -->
+              <div class="flex flex-wrap items-center gap-md pt-xs">
+                <a href="#lancamentos" class="inline-flex items-center gap-sm bg-moon-gold hover:bg-moon-gold-hover text-moon-ink rounded-full px-lg py-md font-mono text-label-md uppercase transition-colors" data-design-text-token="label-md">
+                  <span>OUVIR LANÇAMENTOS</span>
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_downward</span>
+                </a>
+                <a href="#musica" class="inline-flex items-center gap-sm bg-night border border-night-border hover:border-moon-gold text-ink-cream rounded-full px-lg py-md font-mono text-label-md uppercase transition-colors" data-design-text-token="label-md">
+                  <span>PLATAFORMAS</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Right Column: Storybook Night Sky Illustration -->
+            <div class="lg:col-span-6">
+              <div class="bg-night border border-night-border rounded-lg p-md">
+                <div class="overflow-hidden rounded-md border border-night-border">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCB2vZXPg3ZyV5ZHflQofYUPXagMBSnZCaYmU1CcdM952NefWfIJg6cpu7SEhD_tpyX_x9FJI2OIzw_a4d-4mG7g63ouObSrclFD_PPkrpecISUEli0ylHFCGhPcIDCl6e-aZTM5w7v7CvMFc6CeMNn04IEUMvZiGmw-EApAq9BtWHBV5WuQUUXbDEvUmjR1k0nBytXpgBj25Qzh-di1YkayGVuXoVg_Tb9Tz-nXBYzxAhIPPR9-jZ1JtnNZg" alt="Ilustração lúdica de céu estrelado e nuvens suaves do universo Luninho Kids" class="w-full h-72 sm:h-80 lg:h-96 object-cover" data-stitch-original-src="40cf3c5b8b94d9b2===../../images/luninho_hero_world.jpg">
+                </div>
+                <div class="mt-md flex items-center justify-between gap-md pt-sm border-t border-night-border">
+                  <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">UNIVERSO INFANTIL &amp; MUSICAL</span>
+                  <span class="font-mono text-label-sm font-normal text-moon-gold uppercase" data-design-text-token="label-sm">LÚDICO &amp; CRIATIVO</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. SOBRE O PROJETO -->
+      <section id="sobre" class="bg-cloud-cream text-ink-night border-b border-cloud-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-3xl">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl lg:gap-2xl items-center">
+
+            <!-- Left Visual Card -->
+            <div class="lg:col-span-5 order-2 lg:order-1">
+              <div class="bg-cloud-soft border border-cloud-border rounded-lg p-md flex flex-col gap-md">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrD3PvEl8ZsVxoo5z_admKeRsrSfEEnAz3bMYtnCSeL45f6SMnQzFFS6jjPO2fMyCMK4PhAmhEpQ_oEHvUWHYBPebDcDNvdKU0LYIifgQtMmAuvDRJ9KEfsGaAqUdZhR3WN7FjBpaHZE0LXqUKqOwxAEd9k-COVNrSyFvDWovpEtQdNXocoL7XssiB05hbNAuxYQLFZzkanHyPF2ltNpm6DBDlwUdQQ5sorI6_JHxEXDXCMMKFHeYqnvqV6yvQg" alt="Ilustração musical infantil com xilofone, ukulele e notas musicais" class="w-full h-64 sm:h-72 rounded-md object-cover" data-stitch-original-src="a48a52824fd60296===../../images/luninho_about_music.jpg">
+                <div class="bg-night-deep text-ink-cream rounded-md p-md flex items-center justify-between gap-md">
+                  <div class="flex items-center gap-md">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrBLHxNvi7PheQZZJlTpPY6xwlnEh8SCJ66JkRcimI9flle-pNavK9pH7ce7vNkkB6686N1DvtL_aO3Zoc9RURQUcmF_iaSxL86tzB3r8E-b7Wvm-CLFhEImoFyDEMKVG-sdf5zPklUm7OO2-BYv0XV6sd5RSiObyWNf5GObc17AwzJlfJzIK-znUEJNIlorDt7a5uOZ01qeGsY9ZKUiOi4ejiNgPsTFn2FUl1qP64QWd6ZSyFHH6HdpUpGWGfg" alt="Selo ilustrativo Luninho Kids" class="h-12 w-12 rounded-full object-cover border border-moon-gold shrink-0" data-stitch-original-src="32fa26e0a9a46733===../../images/luninho_mascot_logo.jpg">
+                    <div class="flex flex-col">
+                      <span class="font-mono text-label-md text-ink-cream uppercase" data-design-text-token="label-md">LUNINHO KIDS</span>
+                      <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">PROJETO MUSICAL INFANTIL</span>
+                    </div>
+                  </div>
+                  <span class="h-3 w-3 rounded-full bg-moon-gold shrink-0"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Editorial Text -->
+            <div class="lg:col-span-7 order-1 lg:order-2 flex flex-col items-start gap-lg">
+              <span class="inline-block bg-night-deep text-moon-gold rounded-full px-md py-xs font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">
+                SOBRE O PROJETO
+              </span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-night uppercase text-balance" data-design-text-token="section-lg">
+                MÚSICA FEITA PARA SONHAR ACORDADO.
+              </h2>
+              <p class="font-body text-body-lg text-ink-night-muted max-w-prose text-pretty" data-design-text-token="body-lg">
+                Luninho Kids é um projeto musical infantil independente que une sensibilidade, diversão e identidade própria dentro do coletivo.
+              </p>
+              <div class="w-full pt-md border-t border-cloud-border flex flex-wrap items-center justify-between gap-md">
+                <span class="font-mono text-label-sm font-normal text-ink-night uppercase" data-design-text-token="label-sm">IMAGINAÇÃO • LEVEZA • MELODIA</span>
+                <span class="font-mono text-label-sm font-normal text-ink-night-muted uppercase" data-design-text-token="label-sm">ALEX FABIANO LONGO COLLECTIVE</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. IDENTIDADE SONORA -->
+      <section class="bg-night text-ink-cream border-b border-night-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-3xl flex flex-col gap-xl">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-md pb-lg border-b border-night-border">
+            <div class="flex flex-col gap-sm">
+              <span class="font-mono text-label-sm font-normal text-moon-gold uppercase" data-design-text-token="label-sm">IDENTIDADE SONORA</span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-cream uppercase" data-design-text-token="section-lg">
+                THE SOUND OF LUNINHO KIDS
+              </h2>
+            </div>
+            <span class="inline-block h-1 w-20 rounded-full bg-moon-gold"></span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-stretch">
+            <!-- Playful Melody Wave SVG -->
+            <div class="lg:col-span-6 bg-night-deep border border-night-border rounded-lg p-lg md:p-xl flex flex-col justify-between gap-lg">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">MELODIA &amp; RITMO INFANTIL</span>
+                <span class="h-3 w-3 rounded-full bg-moon-gold"></span>
+              </div>
+              <div class="py-md">
+                <svg viewBox="0 0 480 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-24" aria-hidden="true">
+                  <path d="M0 60 C40 16, 80 16, 120 60 C160 104, 200 104, 240 60 C280 16, 320 16, 360 60 C400 104, 440 104, 480 60" stroke="#F2B705" stroke-width="3" stroke-linecap="round"></path>
+                  <path d="M0 60 C40 94, 80 94, 120 60 C160 26, 200 26, 240 60 C280 94, 320 94, 360 60 C400 26, 440 26, 480 60" stroke="#48B8A0" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 6"></path>
+                  <circle cx="120" cy="60" r="5" fill="#FAF6EB"></circle>
+                  <circle cx="240" cy="60" r="5" fill="#F2B705"></circle>
+                  <circle cx="360" cy="60" r="5" fill="#FAF6EB"></circle>
+                </svg>
+              </div>
+              <div class="flex items-center justify-between pt-md border-t border-night-border">
+                <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">LUNINHO KIDS SONIC SIGNATURE</span>
+                <span class="h-1 w-12 rounded-full bg-moon-gold"></span>
+              </div>
+            </div>
+
+            <!-- Future Musical Attributes (No Invented Data) -->
+            <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <div class="bg-night-elevated border border-night-border rounded-lg p-lg flex flex-col justify-between gap-md">
+                <span class="font-mono text-label-sm font-normal text-moon-gold uppercase" data-design-text-token="label-sm">01 // GÊNEROS MUSICAIS</span>
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">A DEFINIR</span>
+              </div>
+              <div class="bg-night-elevated border border-night-border rounded-lg p-lg flex flex-col justify-between gap-md">
+                <span class="font-mono text-label-sm font-normal text-moon-gold uppercase" data-design-text-token="label-sm">02 // FAIXA ETÁRIA</span>
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">A DEFINIR</span>
+              </div>
+              <div class="bg-night-elevated border border-night-border rounded-lg p-lg flex flex-col justify-between gap-md">
+                <span class="font-mono text-label-sm font-normal text-moon-gold uppercase" data-design-text-token="label-sm">03 // CARACTERÍSTICAS</span>
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">A DEFINIR</span>
+              </div>
+              <div class="bg-night-elevated border border-night-border rounded-lg p-lg flex flex-col justify-between gap-md">
+                <span class="font-mono text-label-sm font-normal text-moon-gold uppercase" data-design-text-token="label-sm">04 // IDIOMAS</span>
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">A DEFINIR</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. LANÇAMENTOS E CATÁLOGO MUSICAL -->
+      <section id="lancamentos" class="bg-cloud-cream text-ink-night border-b border-cloud-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-3xl flex flex-col gap-2xl">
+
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-md pb-lg border-b border-cloud-border">
+            <div class="flex flex-col gap-sm">
+              <span class="inline-block w-fit bg-night-deep text-moon-gold rounded-full px-md py-xs font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">
+                CATÁLOGO OFICIAL
+              </span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-night uppercase" data-design-text-token="section-lg">
+                RELEASES &amp; CATALOG
+              </h2>
+            </div>
+            <p class="font-body text-body-md text-ink-night-muted max-w-md text-pretty" data-design-text-token="body-md">
+              Descoberta, audição e distribuição oficial das produções do projeto Luninho Kids.
+            </p>
+          </div>
+
+          <!-- FEATURED RELEASE -->
+          <div class="bg-night-deep text-ink-cream border border-night-border rounded-lg overflow-hidden">
+            <div class="px-lg py-md bg-night border-b border-night-border flex flex-wrap items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <span class="h-2.5 w-2.5 rounded-full bg-moon-gold"></span>
+                <span class="font-mono text-label-md text-ink-cream uppercase" data-design-text-token="label-md">FEATURED RELEASE</span>
+              </div>
+              <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">LANÇAMENTO EM DESTAQUE</span>
+            </div>
+
+            <div class="p-lg md:p-xl grid grid-cols-1 lg:grid-cols-12 gap-xl items-center">
+              <!-- Large Album Artwork Slot -->
+              <div class="lg:col-span-5">
+                <div class="aspect-square w-full bg-night border border-night-border rounded-md flex flex-col items-center justify-center gap-md p-lg text-center">
+                  <span class="material-symbols-outlined text-section-lg text-moon-gold" aria-hidden="true">album</span>
+                  <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">CAPA DO LANÇAMENTO</span>
+                </div>
+              </div>
+
+              <!-- Featured Track Metadata & Visual Player -->
+              <div class="lg:col-span-7 flex flex-col gap-lg">
+                <div class="flex flex-wrap items-center gap-sm">
+                  <span class="bg-moon-gold text-moon-ink rounded-full px-sm py-xs font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">LUNINHO KIDS</span>
+                  <span class="border border-night-border rounded-full px-sm py-xs font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">TIPO: A DEFINIR</span>
+                  <span class="border border-night-border rounded-full px-sm py-xs font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">VERSÃO: A DEFINIR</span>
+                  <span class="border border-night-border rounded-full px-sm py-xs font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">DATA: A DEFINIR</span>
+                </div>
+
+                <div class="flex flex-col gap-xs">
+                  <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">FAIXA PRINCIPAL</span>
+                  <h3 class="font-display text-section-lg-mobile md:text-section-lg text-ink-cream uppercase" data-design-text-token="section-lg">
+                    TÍTULO DO LANÇAMENTO
+                  </h3>
+                </div>
+
+                <!-- Visual Audio Player -->
+                <div class="bg-night border border-night-border rounded-md p-md flex flex-col gap-md">
+                  <div class="flex items-center gap-md">
+                    <button type="button" class="player-toggle shrink-0 h-11 w-11 rounded-full bg-moon-gold hover:bg-moon-gold-hover text-moon-ink flex items-center justify-center transition-colors" aria-label="Alternar reprodução visual">
+                      <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+                    </button>
+                    <div class="flex-1 flex flex-col gap-xs min-w-0">
+                      <div class="flex items-center justify-between gap-sm">
+                        <span class="font-mono text-label-sm font-normal text-ink-cream uppercase" data-design-text-token="label-sm">AUDIO PREVIEW</span>
+                        <span class="font-mono text-label-sm font-normal text-ink-starlight tabular-nums" data-design-text-token="label-sm">00:00 / --:--</span>
+                      </div>
+                      <div class="w-full h-2 rounded-full bg-night-deep border border-night-border overflow-hidden">
+                        <div class="h-full w-1/3 rounded-full bg-moon-gold"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Featured Actions -->
+                <div class="flex flex-wrap items-center gap-md">
+                  <a href="#musica" class="inline-flex items-center gap-sm bg-moon-gold hover:bg-moon-gold-hover text-moon-ink rounded-full px-lg py-md font-mono text-label-md uppercase transition-colors" data-design-text-token="label-md">
+                    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">headphones</span>
+                    <span>OUVIR NAS PLATAFORMAS</span>
+                  </a>
+                  <span class="inline-flex items-center gap-sm bg-night border border-night-border text-ink-starlight rounded-full px-lg py-md font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">download</span>
+                    <span>DOWNLOAD: QUANDO AUTORIZADO</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ALL TRACKS -->
+          <div class="bg-night-deep text-ink-cream border border-night-border rounded-lg overflow-hidden">
+            <div class="px-lg py-md bg-night border-b border-night-border flex flex-wrap items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <span class="h-2.5 w-2.5 rounded-full bg-moon-gold"></span>
+                <span class="font-mono text-label-md text-ink-cream uppercase" data-design-text-token="label-md">ALL TRACKS</span>
+              </div>
+              <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">SUPORTE A MÚLTIPLAS VERSÕES DE GRAVAÇÃO</span>
+            </div>
+
+            <!-- Table Header (Desktop) -->
+            <div class="hidden md:grid grid-cols-12 gap-md px-lg py-sm bg-night-elevated border-b border-night-border">
+              <span class="col-span-5 font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">FAIXA / PROJETO</span>
+              <span class="col-span-3 font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">VERSÃO</span>
+              <span class="col-span-2 font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">DATA / DURAÇÃO</span>
+              <span class="col-span-2 font-mono text-label-sm font-normal text-ink-starlight uppercase text-right" data-design-text-token="label-sm">AÇÕES</span>
+            </div>
+
+            <!-- Track Rows -->
+            <div class="divide-y divide-night-border">
+              <!-- Row 1 -->
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-md px-lg py-md items-center hover:bg-night transition-colors">
+                <div class="md:col-span-5 flex items-center gap-md min-w-0">
+                  <div class="h-12 w-12 shrink-0 rounded-sm bg-night border border-night-border flex items-center justify-center">
+                    <span class="material-symbols-outlined text-moon-gold" aria-hidden="true">album</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-display text-body-lg text-ink-cream uppercase" data-design-text-token="body-lg">FAIXA 01 — A DEFINIR</span>
+                    <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">LUNINHO KIDS</span>
+                  </div>
+                </div>
+                <div class="md:col-span-3">
+                  <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">VERSÃO A DEFINIR</span>
+                </div>
+                <div class="md:col-span-2">
+                  <span class="font-mono text-label-sm font-normal text-ink-starlight tabular-nums" data-design-text-token="label-sm">--/--/---- • --:--</span>
+                </div>
+                <div class="md:col-span-2 flex items-center md:justify-end gap-sm">
+                  <button type="button" class="player-toggle h-9 w-9 rounded-full bg-moon-gold hover:bg-moon-gold-hover text-moon-ink flex items-center justify-center transition-colors" aria-label="Reproduzir faixa 01">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                  </button>
+                  <a href="#musica" class="h-9 w-9 rounded-full border border-night-border hover:border-ink-cream text-ink-cream flex items-center justify-center transition-colors" aria-label="Ver plataformas da faixa 01">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">headphones</span>
+                  </a>
+                  <span class="h-9 w-9 rounded-full border border-night-border text-ink-starlight flex items-center justify-center" title="Download quando autorizado" aria-label="Download quando autorizado">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">download</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Row 2 -->
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-md px-lg py-md items-center hover:bg-night transition-colors">
+                <div class="md:col-span-5 flex items-center gap-md min-w-0">
+                  <div class="h-12 w-12 shrink-0 rounded-sm bg-night border border-night-border flex items-center justify-center">
+                    <span class="material-symbols-outlined text-moon-gold" aria-hidden="true">album</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-display text-body-lg text-ink-cream uppercase" data-design-text-token="body-lg">FAIXA 02 — A DEFINIR</span>
+                    <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">LUNINHO KIDS</span>
+                  </div>
+                </div>
+                <div class="md:col-span-3">
+                  <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">VERSÃO A DEFINIR</span>
+                </div>
+                <div class="md:col-span-2">
+                  <span class="font-mono text-label-sm font-normal text-ink-starlight tabular-nums" data-design-text-token="label-sm">--/--/---- • --:--</span>
+                </div>
+                <div class="md:col-span-2 flex items-center md:justify-end gap-sm">
+                  <button type="button" class="player-toggle h-9 w-9 rounded-full bg-moon-gold hover:bg-moon-gold-hover text-moon-ink flex items-center justify-center transition-colors" aria-label="Reproduzir faixa 02">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                  </button>
+                  <a href="#musica" class="h-9 w-9 rounded-full border border-night-border hover:border-ink-cream text-ink-cream flex items-center justify-center transition-colors" aria-label="Ver plataformas da faixa 02">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">headphones</span>
+                  </a>
+                  <span class="h-9 w-9 rounded-full border border-night-border text-ink-starlight flex items-center justify-center" title="Material exclusivo DJ Network" aria-label="Material exclusivo DJ Network">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">lock</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Row 3 -->
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-md px-lg py-md items-center hover:bg-night transition-colors">
+                <div class="md:col-span-5 flex items-center gap-md min-w-0">
+                  <div class="h-12 w-12 shrink-0 rounded-sm bg-night border border-night-border flex items-center justify-center">
+                    <span class="material-symbols-outlined text-moon-gold" aria-hidden="true">album</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-display text-body-lg text-ink-cream uppercase" data-design-text-token="body-lg">FAIXA 03 — A DEFINIR</span>
+                    <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">LUNINHO KIDS</span>
+                  </div>
+                </div>
+                <div class="md:col-span-3">
+                  <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">VERSÃO A DEFINIR</span>
+                </div>
+                <div class="md:col-span-2">
+                  <span class="font-mono text-label-sm font-normal text-ink-starlight tabular-nums" data-design-text-token="label-sm">--/--/---- • --:--</span>
+                </div>
+                <div class="md:col-span-2 flex items-center md:justify-end gap-sm">
+                  <button type="button" class="player-toggle h-9 w-9 rounded-full bg-moon-gold hover:bg-moon-gold-hover text-moon-ink flex items-center justify-center transition-colors" aria-label="Reproduzir faixa 03">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                  </button>
+                  <a href="#musica" class="h-9 w-9 rounded-full border border-night-border hover:border-ink-cream text-ink-cream flex items-center justify-center transition-colors" aria-label="Ver plataformas da faixa 03">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">headphones</span>
+                  </a>
+                  <span class="h-9 w-9 rounded-full border border-night-border text-ink-starlight flex items-center justify-center" title="Download não disponível" aria-label="Download não disponível">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">remove</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 5. STREAMING PLATFORMS & DOWNLOADS -->
+      <section id="musica" class="bg-night-deep text-ink-cream border-b border-night-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-3xl flex flex-col gap-2xl">
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+            <!-- Central Smartlink Column -->
+            <div class="lg:col-span-5 flex flex-col gap-lg">
+              <div class="flex flex-col gap-sm">
+                <span class="font-mono text-label-sm font-normal text-moon-gold uppercase" data-design-text-token="label-sm">STREAMING &amp; DISTRIBUIÇÃO</span>
+                <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-cream uppercase" data-design-text-token="section-lg">
+                  LISTEN TO LUNINHO KIDS
+                </h2>
+                <p class="font-body text-body-md text-ink-starlight text-pretty" data-design-text-token="body-md">
+                  Acesso centralizado via Smartlink oficial e destinos individuais quando configurados para cada lançamento.
+                </p>
+              </div>
+
+              <!-- Smartlink Card -->
+              <div class="bg-night border border-moon-gold rounded-lg p-lg flex items-center justify-between gap-md">
+                <div class="flex flex-col gap-xs min-w-0">
+                  <span class="font-mono text-label-sm font-normal text-moon-gold uppercase" data-design-text-token="label-sm">SMARTLINK CENTRAL</span>
+                  <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">DESTINO UNIFICADO</span>
+                  <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">AGUARDANDO CONFIGURAÇÃO</span>
+                </div>
+                <span class="material-symbols-outlined text-section-lg text-moon-gold shrink-0" aria-hidden="true">hub</span>
+              </div>
+            </div>
+
+            <!-- Individual Platforms Grid (Non-clickable until configured) -->
+            <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-md">
+              <div class="bg-night border border-night-border rounded-lg p-lg flex flex-col justify-between gap-lg">
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">SPOTIFY</span>
+                <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">NÃO CONFIGURADO</span>
+              </div>
+              <div class="bg-night border border-night-border rounded-lg p-lg flex flex-col justify-between gap-lg">
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">APPLE MUSIC</span>
+                <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">NÃO CONFIGURADO</span>
+              </div>
+              <div class="bg-night border border-night-border rounded-lg p-lg flex flex-col justify-between gap-lg">
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">YOUTUBE MUSIC</span>
+                <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">NÃO CONFIGURADO</span>
+              </div>
+              <div class="bg-night border border-night-border rounded-lg p-lg flex flex-col justify-between gap-lg">
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">AMAZON MUSIC</span>
+                <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">NÃO CONFIGURADO</span>
+              </div>
+              <div class="bg-night border border-night-border rounded-lg p-lg flex flex-col justify-between gap-lg">
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">DEEZER</span>
+                <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">NÃO CONFIGURADO</span>
+              </div>
+              <div class="bg-night border border-night-border rounded-lg p-lg flex flex-col justify-between gap-lg">
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">TIDAL</span>
+                <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">NÃO CONFIGURADO</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Public Downloads vs Restricted DJ Network Materials -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
+            <div class="bg-night border border-night-border rounded-lg p-lg md:p-xl flex flex-col justify-between gap-md">
+              <div class="flex items-center justify-between gap-md">
+                <span class="bg-moon-gold text-moon-ink rounded-full px-sm py-xs font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">ACESSO PÚBLICO</span>
+                <span class="material-symbols-outlined text-ink-cream" aria-hidden="true">download</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <h3 class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">DOWNLOADS AUTORIZADOS</h3>
+                <p class="font-body text-body-md text-ink-starlight text-pretty" data-design-text-token="body-md">
+                  Arquivos de áudio públicos, versões promocionais e versões estendidas quando liberadas pelo projeto.
+                </p>
+              </div>
+            </div>
+
+            <div class="bg-night border border-night-border rounded-lg p-lg md:p-xl flex flex-col justify-between gap-md">
+              <div class="flex items-center justify-between gap-md">
+                <span class="border border-moon-gold text-moon-gold rounded-full px-sm py-xs font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">ACESSO RESTRITO • DJ NETWORK</span>
+                <span class="material-symbols-outlined text-moon-gold" aria-hidden="true">lock</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <h3 class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">MATERIAIS EXCLUSIVOS</h3>
+                <p class="font-body text-body-md text-ink-starlight text-pretty" data-design-text-token="body-md">
+                  Instrumentais, stems, pacotes de remix e materiais exclusivos destinados a usuários autorizados da DJ Network.
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 6. UPCOMING RELEASES -->
+      <section class="bg-night text-ink-cream border-b border-night-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-3xl flex flex-col gap-xl">
+          <div class="flex flex-wrap items-end justify-between gap-md pb-lg border-b border-night-border">
+            <div class="flex flex-col gap-sm">
+              <span class="font-mono text-label-sm font-normal text-moon-gold uppercase" data-design-text-token="label-sm">AGENDA DE LANÇAMENTOS</span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-cream uppercase" data-design-text-token="section-lg">
+                UPCOMING RELEASES
+              </h2>
+            </div>
+            <span class="border border-night-border rounded-full px-md py-xs font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">
+              OCULTO QUANDO NÃO CONFIGURADO
+            </span>
+          </div>
+
+          <div class="bg-night-deep border border-night-border rounded-lg p-lg md:p-xl grid grid-cols-1 md:grid-cols-12 gap-lg items-center">
+            <div class="md:col-span-3">
+              <div class="aspect-square w-full bg-night border border-night-border rounded-md flex flex-col items-center justify-center gap-sm p-md text-center">
+                <span class="material-symbols-outlined text-section-lg text-ink-starlight" aria-hidden="true">schedule</span>
+                <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">ARTWORK</span>
+              </div>
+            </div>
+            <div class="md:col-span-9 flex flex-col gap-md">
+              <div class="flex flex-wrap items-center gap-sm">
+                <span class="border border-moon-gold rounded-full px-sm py-xs font-mono text-label-sm font-normal text-moon-gold uppercase" data-design-text-token="label-sm">STATUS: A DEFINIR</span>
+                <span class="border border-night-border rounded-full px-sm py-xs font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">DATA PROGRAMADA: A DEFINIR</span>
+                <span class="border border-night-border rounded-full px-sm py-xs font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">COUNTDOWN: QUANDO APLICÁVEL</span>
+              </div>
+              <h3 class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">
+                PRÓXIMO LANÇAMENTO — A DEFINIR
+              </h3>
+              <div class="flex flex-wrap items-center gap-md">
+                <span class="inline-flex items-center gap-xs border border-night-border rounded-full px-md py-sm font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_circle</span>
+                  <span>PRÉVIA AUTORIZADA</span>
+                </span>
+                <span class="inline-flex items-center gap-xs border border-night-border rounded-full px-md py-sm font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">bookmark_add</span>
+                  <span>PRE-SAVE (QUANDO CONFIGURADO)</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. DJ NETWORK (Discreet Access Point — No Login Form) -->
+      <section id="contato" class="bg-cloud-cream text-ink-night border-b border-cloud-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-xl md:py-2xl">
+          <div class="bg-cloud-soft border border-cloud-border rounded-lg p-lg md:p-xl flex flex-col md:flex-row md:items-center justify-between gap-lg">
+            <div class="flex items-start gap-md max-w-2xl">
+              <div class="h-11 w-11 shrink-0 rounded-full bg-night-deep text-moon-gold flex items-center justify-center">
+                <span class="material-symbols-outlined" aria-hidden="true">key</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span class="font-mono text-label-sm font-normal text-ink-night uppercase" data-design-text-token="label-sm">DJ NETWORK • ÁREA RESTRITA</span>
+                <p class="font-body text-body-md text-ink-night-muted text-pretty" data-design-text-token="body-md">
+                  Materiais promocionais e downloads exclusivos do projeto Luninho Kids destinados a DJs autorizados na rede.
+                </p>
+              </div>
+            </div>
+            <span class="inline-flex items-center justify-center gap-sm bg-night-deep text-ink-cream rounded-full px-lg py-md font-mono text-label-sm font-normal uppercase shrink-0" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-body-md text-moon-gold" aria-hidden="true">arrow_forward</span>
+              <span>ACESSO DJ NETWORK</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 8. FOOTER -->
+    <footer class="bg-night-deep text-ink-cream border-t border-night-border">
+      <div class="max-w-7xl mx-auto px-lg md:px-xl py-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-lg">
+        <div class="flex flex-col gap-xs">
+          <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">LUNINHO KIDS</span>
+          <span class="font-mono text-label-sm font-normal text-ink-starlight uppercase" data-design-text-token="label-sm">ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+        </div>
+        <a href="../home-redesign/HomeRedesign.html" class="inline-flex items-center gap-sm border border-night-border hover:border-moon-gold text-ink-cream rounded-full px-lg py-sm font-mono text-label-sm font-normal uppercase transition-colors" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-body-md text-moon-gold" aria-hidden="true">arrow_back</span>
+          <span>VOLTAR AO MUSIC COLLECTIVE</span>
+        </a>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('mobile-menu-toggle');
+      var nav = document.getElementById('mobile-nav');
+      if (toggle && nav) {
+        toggle.addEventListener('click', function () {
+          var isHidden = nav.hasAttribute('hidden');
+          if (isHidden) {
+            nav.removeAttribute('hidden');
+            toggle.setAttribute('aria-expanded', 'true');
+          } else {
+            nav.setAttribute('hidden', '');
+            toggle.setAttribute('aria-expanded', 'false');
+          }
+        });
+        var links = nav.querySelectorAll('a');
+        links.forEach(function (link) {
+          link.addEventListener('click', function () {
+            nav.setAttribute('hidden', '');
+            toggle.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      var playerButtons = document.querySelectorAll('.player-toggle');
+      playerButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var icon = btn.querySelector('.material-symbols-outlined');
+          if (!icon) return;
+          icon.textContent = icon.textContent.trim() === 'play_arrow' ? 'pause' : 'play_arrow';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

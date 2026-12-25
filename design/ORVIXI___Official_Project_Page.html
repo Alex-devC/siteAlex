@@ -1,0 +1,715 @@
+<!DOCTYPE html><html lang="pt-BR" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ORVIXI — Alex Fabiano Longo | Music Collective</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'forest-deep': '#0B2418',
+            'forest': '#113222',
+            'forest-elevated': '#18422D',
+            'forest-border': '#265B40',
+            'sand-light': '#F6EFE0',
+            'sand-surface': '#EDE2CC',
+            'sand-border': '#D8C8AA',
+            'ink-cream': '#F7F2E7',
+            'ink-sage': '#C8D6CD',
+            'ink-forest': '#0B2418',
+            'ink-forest-muted': '#3A5445',
+            'gold-warm': '#E09F3E',
+            'gold-ink': '#0B2418',
+            'sunset-amber': '#D97736'
+          },
+          fontFamily: {
+            'display': ['"Syne"', 'sans-serif'],
+            'body': ['"DM Sans"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace']
+          },
+          fontSize: {
+            'hero-xl': ['64px', { lineHeight: '64px', letterSpacing: '-0.03em', fontWeight: '800' }],
+            'hero-xl-mobile': ['38px', { lineHeight: '40px', letterSpacing: '-0.025em', fontWeight: '800' }],
+            'section-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.025em', fontWeight: '700' }],
+            'section-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+            'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '700' }],
+            'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0em', fontWeight: '400' }],
+            'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+            'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1em', fontWeight: '700' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.08em', fontWeight: '400' }]
+          },
+          spacing: {
+            'xs': '4px',
+            'sm': '8px',
+            'md': '16px',
+            'lg': '24px',
+            'xl': '32px',
+            '2xl': '48px',
+            '3xl': '72px',
+            '4xl': '96px'
+          },
+          borderRadius: {
+            'none': '0px',
+            'sm': '4px',
+            'md': '8px',
+            'full': '9999px'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-sand-light text-ink-forest font-body antialiased selection:bg-gold-warm selection:text-gold-ink">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-50 bg-sand-light border-b border-sand-border">
+      <div class="max-w-7xl mx-auto px-lg md:px-xl h-20 flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <a href="#inicio" class="shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest-deep">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA0uITiovL8ZJt7l8Kfwl-HAw0S79tJNZFXqJrndWjc48MiH5U5M2YWrdHXytZI5N9fy1H2v_DJB6-zOVfdvg_IsQv8uuG7YsVpzjUYWOQwAOlLLsqaIokxP4g0UmEYyd4_weXksUg0hGeF9OnhYTzwD3l1csJahk0RMvWZQ8h1Cn3UZ_yCkF_IbQDUUnLW_YO51xF7T2C406hMWeMC_FKVAC_y7UkPyGIX6frHRuE46q4XovOuJfarKw" alt="Logo oficial ORVIXI" class="h-8 md:h-10 w-auto object-contain" data-stitch-original-src="31dbfec327174d57===../../uploads/logo-tropical-orvixi-com-palmeira-e-p-r-8d738d.png">
+          </a>
+          <span class="hidden lg:inline-block h-5 w-px bg-sand-border"></span>
+          <a href="../home-redesign/HomeRedesign.html" class="hidden lg:inline-flex items-center gap-xs font-mono text-label-sm text-ink-forest-muted uppercase hover:text-ink-forest transition-colors" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+            <span>ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+          </a>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav aria-label="Navegação principal ORVIXI" class="hidden md:flex items-center gap-lg">
+          <a href="#inicio" class="font-mono text-label-sm text-ink-forest-muted uppercase hover:text-ink-forest transition-colors" data-design-text-token="label-sm">INÍCIO</a>
+          <a href="#sobre" class="font-mono text-label-sm text-ink-forest-muted uppercase hover:text-ink-forest transition-colors" data-design-text-token="label-sm">SOBRE</a>
+          <a href="#lancamentos" class="font-mono text-label-sm text-ink-forest-muted uppercase hover:text-ink-forest transition-colors" data-design-text-token="label-sm">LANÇAMENTOS</a>
+          <a href="#musica" class="font-mono text-label-sm text-ink-forest-muted uppercase hover:text-ink-forest transition-colors" data-design-text-token="label-sm">MÚSICA</a>
+          <a href="#contato" class="font-mono text-label-sm text-ink-forest-muted uppercase hover:text-ink-forest transition-colors" data-design-text-token="label-sm">CONTATO</a>
+        </nav>
+
+        <!-- Mobile Menu Toggle -->
+        <button id="mobile-menu-toggle" type="button" aria-label="Abrir menu de navegação" aria-expanded="false" aria-controls="mobile-nav" class="md:hidden inline-flex items-center justify-center w-10 h-10 border border-sand-border bg-sand-surface text-ink-forest rounded-sm hover:border-forest-deep transition-colors">
+          <span id="mobile-menu-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+        </button>
+      </div>
+
+      <!-- Mobile Nav Drawer -->
+      <nav id="mobile-nav" aria-label="Navegação móvel ORVIXI" hidden class="md:hidden border-t border-sand-border bg-sand-light px-lg py-lg">
+        <div class="flex flex-col gap-md">
+          <a href="../home-redesign/HomeRedesign.html" class="mobile-nav-link inline-flex items-center gap-xs font-mono text-label-sm text-ink-forest uppercase pb-sm border-b border-sand-border" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+            <span>ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+          </a>
+          <a href="#inicio" class="mobile-nav-link font-mono text-label-md text-ink-forest uppercase py-xs" data-design-text-token="label-md">INÍCIO</a>
+          <a href="#sobre" class="mobile-nav-link font-mono text-label-md text-ink-forest uppercase py-xs" data-design-text-token="label-md">SOBRE</a>
+          <a href="#lancamentos" class="mobile-nav-link font-mono text-label-md text-ink-forest uppercase py-xs" data-design-text-token="label-md">LANÇAMENTOS</a>
+          <a href="#musica" class="mobile-nav-link font-mono text-label-md text-ink-forest uppercase py-xs" data-design-text-token="label-md">MÚSICA</a>
+          <a href="#contato" class="mobile-nav-link font-mono text-label-md text-ink-forest uppercase py-xs" data-design-text-token="label-md">CONTATO</a>
+        </div>
+      </nav>
+    </header>
+
+    <main class="flex-1">
+
+      <!-- HERO SECTION — IDENTIDADE ORVIXI -->
+      <section id="inicio" class="relative bg-gradient-to-b from-sand-light to-sand-surface border-b border-sand-border overflow-hidden">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-xl md:py-2xl">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-center">
+
+            <!-- Left Column: Official Logo, Headline, Intro Copy & Actions -->
+            <div class="lg:col-span-6 min-w-0 flex flex-col items-start gap-md">
+              <div class="flex items-center gap-sm">
+                <span class="w-3 h-3 bg-gold-warm inline-block"></span>
+                <span class="font-mono text-label-sm text-ink-forest-muted uppercase" data-design-text-token="label-sm">ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+              </div>
+
+              <!-- Official Transparent ORVIXI Logo -->
+              <div class="w-full max-w-md pt-xs">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrA0uITiovL8ZJt7l8Kfwl-HAw0S79tJNZFXqJrndWjc48MiH5U5M2YWrdHXytZI5N9fy1H2v_DJB6-zOVfdvg_IsQv8uuG7YsVpzjUYWOQwAOlLLsqaIokxP4g0UmEYyd4_weXksUg0hGeF9OnhYTzwD3l1csJahk0RMvWZQ8h1Cn3UZ_yCkF_IbQDUUnLW_YO51xF7T2C406hMWeMC_FKVAC_y7UkPyGIX6frHRuE46q4XovOuJfarKw" alt="Logotipo oficial ORVIXI" class="w-full h-auto object-contain object-left" data-stitch-original-src="31dbfec327174d57===../../uploads/logo-tropical-orvixi-com-palmeira-e-p-r-8d738d.png">
+              </div>
+
+              <h1 class="font-display text-hero-xl-mobile md:text-hero-xl text-ink-forest uppercase" data-design-text-token="hero-xl">
+                ORVIXI
+              </h1>
+
+              <!-- Organic Rhythmic Wave Accent -->
+              <div class="w-full max-w-md py-xs" aria-hidden="true">
+                <svg viewBox="0 0 360 20" class="w-full h-5" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                  <path d="M0 10 C 30 2, 60 18, 90 10 C 120 2, 150 18, 180 10 C 210 2, 240 18, 270 10 C 300 2, 330 18, 360 10" stroke="#E09F3E" stroke-width="2.5"></path>
+                  <path d="M0 14 C 45 8, 90 18, 135 12 C 180 6, 225 18, 270 12 C 315 6, 340 14, 360 12" stroke="#113222" stroke-width="1.2" opacity="0.45"></path>
+                </svg>
+              </div>
+
+              <p class="font-body text-title-lg text-ink-forest max-w-xl text-pretty" data-design-text-token="title-lg">
+                Reggae &amp; Ska Moderno. Música em português. Uma identidade própria.
+              </p>
+
+              <div class="flex flex-wrap items-center gap-md pt-xs">
+                <a href="#lancamentos" class="inline-flex items-center gap-sm bg-forest-deep text-ink-cream px-xl py-md font-mono text-label-md uppercase hover:bg-gold-warm hover:text-gold-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest-deep">
+                  <span data-design-text-token="label-md">OUVIR LANÇAMENTOS</span>
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_downward</span>
+                </a>
+                <a href="#musica" class="inline-flex items-center gap-sm bg-gold-warm text-gold-ink px-xl py-md font-mono text-label-md uppercase hover:bg-forest-deep hover:text-ink-cream transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest-deep">
+                  <span data-design-text-token="label-md">PLATAFORMAS</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Right Column: Cinematic Tropical Sunset Photography -->
+            <div class="lg:col-span-6">
+              <div class="relative bg-forest-deep border border-forest-border p-md">
+                <div class="aspect-[4/3] w-full bg-forest overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAfVNILka8aYI2NjBfgQ4_x0fc234pQQ5xMWJ-Mztet-wALv9CYbG5AvsHC6zPd5-xIFAIvr2KfjmZm-WccXnRupSDtn01aEU7kfAvhJMisEVbJX26pKTnQnsjn0yhcfs2uN9ZgZyA3KCNhAaM_fCFWKC6PcV2sHYZADZJJyMlfScF3fkwFX3KqzedyH32AYh8xHQKmV3F9MT2UVhcTtHXTrAotJCwS0WIvjF5j7b9bbX0F229psih_mESYAK6V" alt="Palmeiras tropicais brasileiras ao pôr do sol dourado" class="w-full h-full object-cover" data-stitch-original-src="82343f4a3e046f17===../../images/orvixi_hero_tropical.jpg">
+                </div>
+                <div class="pt-md flex items-center justify-between gap-md border-t border-forest-border mt-md">
+                  <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">REGGAE &amp; SKA MODERNO</span>
+                  <span class="w-12 h-1 bg-gold-warm"></span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- SOBRE O PROJETO — A VIBE DO ORVIXI -->
+      <section id="sobre" class="bg-forest-deep text-ink-cream border-b border-forest-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-4xl">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-2xl items-center">
+
+            <!-- Left Column: Tropical Music Culture Photography -->
+            <div class="lg:col-span-5 order-2 lg:order-1">
+              <div class="bg-forest border-l-4 border-gold-warm p-md">
+                <div class="aspect-[4/3] w-full bg-forest-deep overflow-hidden">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDnfoxBs9zmKUiOPEoXeBo9Shspo5beZdroshlVeFa5qlgn-t5hBuIrFwYDeVdgo7vtrV_4DNTLtmKClFUns-yg7pgF6gTGNxsR_QtZj8M3LPRCfs7Edu2wPZsTeahtUWlKORrabEPtTfWvpZTofpohPLkr2phsb_iSnLh7JuA_jgcg2LVAphDusZCS03I_ijOuPcKV2zyPXieSALUtAnUVpim5h_Uga3h1QD_9NbMgdqpEqAzWleHVtAK--Q" alt="Instrumentos musicais brasileiros, discos de vinil e folhagens tropicais sob luz natural dourada" class="w-full h-full object-cover" data-stitch-original-src="0d304a028a8c4736===../../images/orvixi_vibe_studio.jpg">
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Editorial Copy -->
+            <div class="lg:col-span-7 flex flex-col gap-lg order-1 lg:order-2">
+              <span class="font-mono text-label-sm bg-gold-warm text-gold-ink px-sm py-xs self-start uppercase" data-design-text-token="label-sm">
+                SOBRE O PROJETO
+              </span>
+
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-cream uppercase" data-design-text-token="section-lg">
+                A VIBE DO ORVIXI
+              </h2>
+
+              <p class="font-body text-body-lg text-ink-sage max-w-prose text-pretty" data-design-text-token="body-lg">
+                ORVIXI é um projeto musical que explora a energia do reggae e do ska moderno, trazendo uma identidade própria e uma expressão musical em português.
+              </p>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- IDENTIDADE SONORA — THE SOUND OF ORVIXI -->
+      <section id="identidade-sonora" class="bg-forest text-ink-cream border-b border-forest-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-4xl">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-end pb-xl border-b border-forest-border mb-2xl">
+            <div class="lg:col-span-7 flex flex-col gap-sm">
+              <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">IDENTIDADE SONORA</span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-cream uppercase" data-design-text-token="section-lg">
+                THE SOUND OF ORVIXI
+              </h2>
+            </div>
+            <div class="lg:col-span-5 flex lg:justify-end">
+              <span class="w-16 h-1 bg-gold-warm"></span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-stretch">
+            <!-- Rhythmic Soundwave Visual Composition -->
+            <div class="lg:col-span-7 bg-forest-deep border border-forest-border p-xl flex flex-col justify-between gap-lg">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">RITMO &amp; MOVIMENTO</span>
+                <span class="w-2 h-2 bg-gold-warm"></span>
+              </div>
+
+              <div class="py-md" aria-hidden="true">
+                <svg viewBox="0 0 640 120" class="w-full h-28" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                  <line x1="0" y1="60" x2="640" y2="60" stroke="#265B40" stroke-width="1"></line>
+                  <!-- Warm rhythmic pulse wave -->
+                  <path d="M0 60 Q 40 20, 80 60 T 160 60 T 240 60 T 320 60 T 400 60 T 480 60 T 560 60 T 640 60" stroke="#E09F3E" stroke-width="3" fill="none"></path>
+                  <path d="M0 60 Q 40 96, 80 60 T 160 60 T 240 60 T 320 60 T 400 60 T 480 60 T 560 60 T 640 60" stroke="#D97736" stroke-width="1.5" opacity="0.65" fill="none"></path>
+                  <!-- Percussion beat markers -->
+                  <circle cx="80" cy="60" r="4" fill="#F7F2E7"></circle>
+                  <circle cx="240" cy="60" r="4" fill="#E09F3E"></circle>
+                  <circle cx="400" cy="60" r="4" fill="#F7F2E7"></circle>
+                  <circle cx="560" cy="60" r="4" fill="#E09F3E"></circle>
+                </svg>
+              </div>
+
+              <div class="pt-md border-t border-forest-border flex items-center justify-between gap-md">
+                <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">ORVIXI SONIC SIGNATURE</span>
+                <span class="w-12 h-1 bg-gold-warm"></span>
+              </div>
+            </div>
+
+            <!-- 4 Core Sonic Concepts -->
+            <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <div class="bg-forest-deep border border-forest-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-mono text-label-sm text-gold-warm uppercase" data-design-text-token="label-sm">01</span>
+                <h3 class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">REGGAE</h3>
+              </div>
+
+              <div class="bg-forest-deep border border-forest-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-mono text-label-sm text-gold-warm uppercase" data-design-text-token="label-sm">02</span>
+                <h3 class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">SKA</h3>
+              </div>
+
+              <div class="bg-forest-deep border border-forest-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-mono text-label-sm text-gold-warm uppercase" data-design-text-token="label-sm">03</span>
+                <h3 class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">MODERN SOUND</h3>
+              </div>
+
+              <div class="bg-forest-deep border border-forest-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-mono text-label-sm text-gold-warm uppercase" data-design-text-token="label-sm">04</span>
+                <h3 class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">PORTUGUÊS</h3>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CATÁLOGO MUSICAL — RELEASES & CATALOG -->
+      <section id="lancamentos" class="bg-sand-light text-ink-forest border-b border-sand-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-4xl">
+
+          <!-- Section Header -->
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-lg pb-xl border-b border-sand-border mb-2xl">
+            <div class="flex flex-col gap-sm">
+              <span class="font-mono text-label-sm bg-forest-deep text-ink-cream px-sm py-xs self-start uppercase" data-design-text-token="label-sm">CATÁLOGO OFICIAL</span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-forest uppercase" data-design-text-token="section-lg">
+                RELEASES &amp; CATALOG
+              </h2>
+            </div>
+            <p class="font-body text-body-md text-ink-forest-muted max-w-md" data-design-text-token="body-md">
+              Descoberta, audição e distribuição oficial das produções do projeto ORVIXI.
+            </p>
+          </div>
+
+          <!-- FEATURED RELEASE -->
+          <div class="bg-forest-deep text-ink-cream border border-forest-border mb-2xl">
+            <div class="px-lg py-sm border-b border-forest-border bg-forest flex flex-wrap items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <span class="w-2 h-2 bg-gold-warm inline-block"></span>
+                <span class="font-mono text-label-sm text-ink-cream uppercase" data-design-text-token="label-sm">FEATURED RELEASE</span>
+              </div>
+              <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">LANÇAMENTO EM DESTAQUE</span>
+            </div>
+
+            <div class="p-lg md:p-xl grid grid-cols-1 lg:grid-cols-12 gap-xl items-center">
+              <!-- Large Album Artwork -->
+              <div class="lg:col-span-5">
+                <div class="aspect-square w-full bg-forest border border-dashed border-forest-border flex flex-col items-center justify-center gap-md p-xl">
+                  <div class="w-20 h-20 border border-forest-border flex items-center justify-center">
+                    <span class="material-symbols-outlined text-section-lg text-ink-sage" aria-hidden="true">album</span>
+                  </div>
+                  <span class="font-mono text-label-sm text-ink-sage uppercase text-center" data-design-text-token="label-sm">CAPA DO LANÇAMENTO</span>
+                </div>
+              </div>
+
+              <!-- Track Details, Visual Player & Actions -->
+              <div class="lg:col-span-7 flex flex-col gap-lg min-w-0">
+                <div class="flex flex-wrap items-center gap-sm">
+                  <span class="font-mono text-label-sm bg-gold-warm text-gold-ink px-sm py-xs uppercase" data-design-text-token="label-sm">ORVIXI</span>
+                  <span class="font-mono text-label-sm border border-forest-border text-ink-sage px-sm py-xs uppercase" data-design-text-token="label-sm">TIPO: A DEFINIR</span>
+                  <span class="font-mono text-label-sm border border-forest-border text-ink-sage px-sm py-xs uppercase" data-design-text-token="label-sm">VERSÃO: A DEFINIR</span>
+                  <span class="font-mono text-label-sm border border-forest-border text-ink-sage px-sm py-xs uppercase" data-design-text-token="label-sm">DATA: A DEFINIR</span>
+                </div>
+
+                <div class="flex flex-col gap-xs">
+                  <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">FAIXA PRINCIPAL</span>
+                  <h3 class="font-display text-section-lg-mobile md:text-section-lg text-ink-cream uppercase" data-design-text-token="section-lg">
+                    TÍTULO DO LANÇAMENTO
+                  </h3>
+                </div>
+
+                <!-- Visual Audio Playback Interface (Prototype Only) -->
+                <div class="bg-forest border border-forest-border p-md md:p-lg flex flex-col gap-md">
+                  <div class="flex items-center gap-md">
+                    <span class="w-12 h-12 bg-gold-warm text-gold-ink flex items-center justify-center shrink-0" aria-label="Reproduzir ou pausar">
+                      <span class="material-symbols-outlined text-title-lg" aria-hidden="true">play_arrow</span>
+                    </span>
+                    <div class="flex-1 min-w-0 flex flex-col gap-xs">
+                      <div class="flex items-center justify-between gap-sm">
+                        <span class="font-mono text-label-sm text-ink-cream uppercase" data-design-text-token="label-sm">AUDIO PREVIEW</span>
+                        <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">00:00 / --:--</span>
+                      </div>
+                      <div class="w-full h-2 bg-forest-deep border border-forest-border relative overflow-hidden">
+                        <div class="h-full w-1/4 bg-gold-warm"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Action Bar -->
+                <div class="flex flex-wrap items-center gap-md pt-xs">
+                  <a href="#musica" class="inline-flex items-center gap-sm bg-gold-warm text-gold-ink px-lg py-md font-mono text-label-md uppercase hover:bg-ink-cream transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-warm">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">headphones</span>
+                    <span data-design-text-token="label-md">OUVIR NAS PLATAFORMAS</span>
+                  </a>
+                  <div class="inline-flex items-center gap-sm border border-forest-border bg-forest text-ink-sage px-lg py-md font-mono text-label-sm uppercase">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">download</span>
+                    <span data-design-text-token="label-sm">DOWNLOAD: QUANDO AUTORIZADO</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ALL TRACKS — COMPACT MUSIC CATALOG -->
+          <div class="bg-forest-deep text-ink-cream border border-forest-border">
+            <div class="px-lg py-md border-b border-forest-border bg-forest flex flex-wrap items-center justify-between gap-md">
+              <div class="flex items-center gap-sm">
+                <span class="w-2 h-2 bg-gold-warm inline-block"></span>
+                <h3 class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">ALL TRACKS</h3>
+              </div>
+              <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">SUPORTE A MÚLTIPLAS VERSÕES DE GRAVAÇÃO</span>
+            </div>
+
+            <!-- Desktop Header -->
+            <div class="hidden md:grid md:grid-cols-12 gap-md px-lg py-sm border-b border-forest-border text-ink-sage font-mono text-label-sm uppercase">
+              <div class="col-span-5" data-design-text-token="label-sm">FAIXA / PROJETO</div>
+              <div class="col-span-2" data-design-text-token="label-sm">VERSÃO</div>
+              <div class="col-span-2" data-design-text-token="label-sm">DATA / DURAÇÃO</div>
+              <div class="col-span-3 text-right" data-design-text-token="label-sm">AÇÕES</div>
+            </div>
+
+            <!-- Track Rows -->
+            <div class="divide-y divide-forest-border">
+
+              <!-- Track Row 01 -->
+              <div class="px-lg py-md grid grid-cols-12 gap-md items-center hover:bg-forest transition-colors">
+                <div class="col-span-8 md:col-span-5 flex items-center gap-md min-w-0">
+                  <span class="w-12 h-12 bg-forest border border-forest-border flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-title-lg text-ink-sage" aria-hidden="true">album</span>
+                  </span>
+                  <div class="min-w-0 flex flex-col">
+                    <span class="font-display text-body-md text-ink-cream uppercase truncate" data-design-text-token="body-md">FAIXA 01 — A DEFINIR</span>
+                    <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">ORVIXI</span>
+                  </div>
+                </div>
+                <div class="hidden md:flex md:col-span-2 items-center">
+                  <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">VERSÃO A DEFINIR</span>
+                </div>
+                <div class="hidden md:flex md:col-span-2 items-center gap-sm font-mono text-label-sm text-ink-sage uppercase">
+                  <span data-design-text-token="label-sm">--/--/----</span>
+                  <span>•</span>
+                  <span data-design-text-token="label-sm">--:--</span>
+                </div>
+                <div class="col-span-4 md:col-span-3 flex items-center justify-end gap-sm">
+                  <span class="w-9 h-9 bg-gold-warm text-gold-ink flex items-center justify-center shrink-0" title="Reproduzir">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                  </span>
+                  <span class="w-9 h-9 border border-forest-border bg-forest text-ink-sage flex items-center justify-center shrink-0" title="Plataformas de streaming">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">headphones</span>
+                  </span>
+                  <span class="w-9 h-9 border border-gold-warm bg-forest text-ink-cream flex items-center justify-center shrink-0" title="Download público autorizado">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">download</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Track Row 02 -->
+              <div class="px-lg py-md grid grid-cols-12 gap-md items-center hover:bg-forest transition-colors">
+                <div class="col-span-8 md:col-span-5 flex items-center gap-md min-w-0">
+                  <span class="w-12 h-12 bg-forest border border-forest-border flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-title-lg text-ink-sage" aria-hidden="true">album</span>
+                  </span>
+                  <div class="min-w-0 flex flex-col">
+                    <span class="font-display text-body-md text-ink-cream uppercase truncate" data-design-text-token="body-md">FAIXA 02 — A DEFINIR</span>
+                    <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">ORVIXI</span>
+                  </div>
+                </div>
+                <div class="hidden md:flex md:col-span-2 items-center">
+                  <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">VERSÃO A DEFINIR</span>
+                </div>
+                <div class="hidden md:flex md:col-span-2 items-center gap-sm font-mono text-label-sm text-ink-sage uppercase">
+                  <span data-design-text-token="label-sm">--/--/----</span>
+                  <span>•</span>
+                  <span data-design-text-token="label-sm">--:--</span>
+                </div>
+                <div class="col-span-4 md:col-span-3 flex items-center justify-end gap-sm">
+                  <span class="w-9 h-9 bg-gold-warm text-gold-ink flex items-center justify-center shrink-0" title="Reproduzir">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                  </span>
+                  <span class="w-9 h-9 border border-forest-border bg-forest text-ink-sage flex items-center justify-center shrink-0" title="Plataformas de streaming">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">headphones</span>
+                  </span>
+                  <span class="w-9 h-9 border border-forest-border bg-forest-deep text-ink-sage flex items-center justify-center shrink-0" title="Exclusivo DJ Network">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">lock</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Track Row 03 -->
+              <div class="px-lg py-md grid grid-cols-12 gap-md items-center hover:bg-forest transition-colors">
+                <div class="col-span-8 md:col-span-5 flex items-center gap-md min-w-0">
+                  <span class="w-12 h-12 bg-forest border border-forest-border flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-title-lg text-ink-sage" aria-hidden="true">album</span>
+                  </span>
+                  <div class="min-w-0 flex flex-col">
+                    <span class="font-display text-body-md text-ink-cream uppercase truncate" data-design-text-token="body-md">FAIXA 03 — A DEFINIR</span>
+                    <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">ORVIXI</span>
+                  </div>
+                </div>
+                <div class="hidden md:flex md:col-span-2 items-center">
+                  <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">VERSÃO A DEFINIR</span>
+                </div>
+                <div class="hidden md:flex md:col-span-2 items-center gap-sm font-mono text-label-sm text-ink-sage uppercase">
+                  <span data-design-text-token="label-sm">--/--/----</span>
+                  <span>•</span>
+                  <span data-design-text-token="label-sm">--:--</span>
+                </div>
+                <div class="col-span-4 md:col-span-3 flex items-center justify-end gap-sm">
+                  <span class="w-9 h-9 bg-gold-warm text-gold-ink flex items-center justify-center shrink-0" title="Reproduzir">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                  </span>
+                  <span class="w-9 h-9 border border-forest-border bg-forest text-ink-sage flex items-center justify-center shrink-0" title="Plataformas de streaming">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">headphones</span>
+                  </span>
+                  <span class="w-9 h-9 border border-forest-border bg-forest-deep text-ink-sage opacity-40 flex items-center justify-center shrink-0" title="Download não disponível">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">remove</span>
+                  </span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- STREAMING PLATFORMS & DOWNLOADS -->
+      <section id="musica" class="bg-forest-deep text-ink-cream border-b border-forest-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-4xl flex flex-col gap-2xl">
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+            <div class="lg:col-span-5 flex flex-col gap-md">
+              <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">STREAMING &amp; DISTRIBUIÇÃO</span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-cream uppercase" data-design-text-token="section-lg">
+                LISTEN TO ORVIXI
+              </h2>
+              <p class="font-body text-body-md text-ink-sage max-w-prose" data-design-text-token="body-md">
+                Acesso centralizado via Smartlink oficial e destinos individuais quando configurados para cada lançamento.
+              </p>
+
+              <!-- Central Smartlink Card -->
+              <div class="bg-forest border-l-4 border-gold-warm border-y border-r border-forest-border p-lg flex items-center justify-between gap-md mt-sm">
+                <div class="flex flex-col gap-xs">
+                  <span class="font-mono text-label-sm text-gold-warm uppercase" data-design-text-token="label-sm">SMARTLINK CENTRAL</span>
+                  <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">DESTINO UNIFICADO</span>
+                  <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">Aguardando configuração</span>
+                </div>
+                <span class="material-symbols-outlined text-title-lg text-ink-sage shrink-0" aria-hidden="true">hub</span>
+              </div>
+            </div>
+
+            <!-- Individual Platform Slots -->
+            <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-md">
+              <div class="bg-forest border border-forest-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">SPOTIFY</span>
+                <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">Não configurado</span>
+              </div>
+              <div class="bg-forest border border-forest-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">APPLE MUSIC</span>
+                <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">Não configurado</span>
+              </div>
+              <div class="bg-forest border border-forest-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">YOUTUBE MUSIC</span>
+                <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">Não configurado</span>
+              </div>
+              <div class="bg-forest border border-forest-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">AMAZON MUSIC</span>
+                <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">Não configurado</span>
+              </div>
+              <div class="bg-forest border border-forest-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">DEEZER</span>
+                <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">Não configurado</span>
+              </div>
+              <div class="bg-forest border border-forest-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">TIDAL</span>
+                <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">Não configurado</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Downloads Distinction -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-lg pt-xl border-t border-forest-border">
+            <div class="bg-forest border border-forest-border p-xl flex flex-col justify-between gap-md">
+              <div class="flex items-center justify-between gap-md">
+                <span class="font-mono text-label-sm bg-gold-warm text-gold-ink px-sm py-xs uppercase" data-design-text-token="label-sm">ACESSO PÚBLICO</span>
+                <span class="material-symbols-outlined text-title-lg text-ink-cream" aria-hidden="true">download</span>
+              </div>
+              <h3 class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">DOWNLOADS AUTORIZADOS</h3>
+              <p class="font-body text-body-md text-ink-sage" data-design-text-token="body-md">
+                Arquivos de áudio públicos, versões promocionais e versões estendidas quando liberadas pelo projeto.
+              </p>
+            </div>
+
+            <div class="bg-forest border border-forest-border p-xl flex flex-col justify-between gap-md">
+              <div class="flex items-center justify-between gap-md">
+                <span class="font-mono text-label-sm border border-gold-warm text-gold-warm px-sm py-xs uppercase" data-design-text-token="label-sm">ACESSO RESTRITO • DJ NETWORK</span>
+                <span class="material-symbols-outlined text-title-lg text-gold-warm" aria-hidden="true">lock</span>
+              </div>
+              <h3 class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">MATERIAIS EXCLUSIVOS</h3>
+              <p class="font-body text-body-md text-ink-sage" data-design-text-token="body-md">
+                Instrumentais, stems, pacotes de remix e materiais exclusivos destinados a usuários autorizados da DJ Network.
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- UPCOMING RELEASES -->
+      <section id="proximos-lancamentos" class="bg-forest text-ink-cream border-b border-forest-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-4xl">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-lg pb-xl border-b border-forest-border mb-xl">
+            <div class="flex flex-col gap-sm">
+              <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">AGENDA DE LANÇAMENTOS</span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-cream uppercase" data-design-text-token="section-lg">
+                UPCOMING RELEASES
+              </h2>
+            </div>
+            <span class="font-mono text-label-sm border border-forest-border bg-forest-deep text-ink-sage px-md py-xs uppercase" data-design-text-token="label-sm">
+              OCULTO QUANDO NÃO CONFIGURADO
+            </span>
+          </div>
+
+          <div class="bg-forest-deep border border-dashed border-forest-border p-lg md:p-xl grid grid-cols-1 md:grid-cols-12 gap-xl items-center">
+            <div class="md:col-span-3">
+              <div class="aspect-square bg-forest border border-dashed border-forest-border flex flex-col items-center justify-center gap-sm p-md">
+                <span class="material-symbols-outlined text-section-lg text-ink-sage" aria-hidden="true">schedule</span>
+                <span class="font-mono text-label-sm text-ink-sage uppercase text-center" data-design-text-token="label-sm">ARTWORK</span>
+              </div>
+            </div>
+
+            <div class="md:col-span-9 flex flex-col gap-md">
+              <div class="flex flex-wrap items-center gap-sm">
+                <span class="font-mono text-label-sm bg-forest border border-forest-border text-ink-sage px-sm py-xs uppercase" data-design-text-token="label-sm">STATUS: A DEFINIR</span>
+                <span class="font-mono text-label-sm border border-forest-border text-ink-sage px-sm py-xs uppercase" data-design-text-token="label-sm">DATA PROGRAMADA: A DEFINIR</span>
+                <span class="font-mono text-label-sm border border-forest-border text-ink-sage px-sm py-xs uppercase" data-design-text-token="label-sm">COUNTDOWN: QUANDO APLICÁVEL</span>
+              </div>
+
+              <h3 class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">
+                PRÓXIMO LANÇAMENTO — A DEFINIR
+              </h3>
+
+              <div class="flex flex-wrap items-center gap-md pt-xs">
+                <span class="inline-flex items-center gap-sm border border-forest-border bg-forest text-ink-sage px-lg py-sm font-mono text-label-sm uppercase">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_circle</span>
+                  <span data-design-text-token="label-sm">PRÉVIA AUTORIZADA</span>
+                </span>
+                <span class="inline-flex items-center gap-sm border border-forest-border bg-forest text-ink-sage px-lg py-sm font-mono text-label-sm uppercase">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">bookmark_add</span>
+                  <span data-design-text-token="label-sm">PRE-SAVE (QUANDO CONFIGURADO)</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DJ NETWORK ACCESS -->
+      <section id="dj-network" class="bg-sand-light text-ink-forest border-b border-sand-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-xl md:py-2xl">
+          <div class="bg-sand-surface border border-sand-border p-lg md:p-xl flex flex-col md:flex-row md:items-center justify-between gap-lg">
+            <div class="flex items-start gap-md">
+              <span class="w-10 h-10 bg-forest-deep text-gold-warm flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified_user</span>
+              </span>
+              <div class="flex flex-col gap-xs">
+                <div class="flex items-center gap-sm">
+                  <span class="font-mono text-label-sm text-ink-forest uppercase font-bold" data-design-text-token="label-sm">DJ NETWORK</span>
+                  <span class="font-mono text-label-sm text-ink-forest-muted uppercase" data-design-text-token="label-sm">• ÁREA RESTRITA</span>
+                </div>
+                <p class="font-body text-body-md text-ink-forest-muted max-w-2xl" data-design-text-token="body-md">
+                  Materiais promocionais e downloads exclusivos do projeto ORVIXI destinados a DJs autorizados na rede.
+                </p>
+              </div>
+            </div>
+
+            <span class="inline-flex items-center gap-sm bg-forest-deep text-ink-cream px-lg py-md font-mono text-label-sm uppercase shrink-0" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-body-md text-gold-warm" aria-hidden="true">arrow_forward</span>
+              <span>ACESSO DJ NETWORK</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer id="contato" class="bg-forest-deep text-ink-cream border-t-4 border-gold-warm">
+      <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-lg">
+        <div class="flex flex-col gap-xs">
+          <span class="font-display text-title-lg text-ink-cream uppercase" data-design-text-token="title-lg">ORVIXI</span>
+          <span class="font-mono text-label-sm text-ink-sage uppercase" data-design-text-token="label-sm">ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+        </div>
+
+        <a href="../home-redesign/HomeRedesign.html" class="inline-flex items-center gap-sm border border-forest-border bg-forest text-ink-cream px-lg py-sm font-mono text-label-sm uppercase hover:border-gold-warm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-warm" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+          <span>VOLTAR AO MUSIC COLLECTIVE</span>
+        </a>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var toggleBtn = document.getElementById('mobile-menu-toggle');
+      var mobileNav = document.getElementById('mobile-nav');
+      var menuIcon = document.getElementById('mobile-menu-icon');
+      var navLinks = document.querySelectorAll('.mobile-nav-link');
+
+      if (!toggleBtn || !mobileNav) return;
+
+      toggleBtn.addEventListener('click', function () {
+        var isHidden = mobileNav.hasAttribute('hidden');
+        if (isHidden) {
+          mobileNav.removeAttribute('hidden');
+          toggleBtn.setAttribute('aria-expanded', 'true');
+          if (menuIcon) menuIcon.textContent = 'close';
+        } else {
+          mobileNav.setAttribute('hidden', '');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          if (menuIcon) menuIcon.textContent = 'menu';
+        }
+      });
+
+      navLinks.forEach(function (link) {
+        link.addEventListener('click', function () {
+          mobileNav.setAttribute('hidden', '');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          if (menuIcon) menuIcon.textContent = 'menu';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,695 @@
+<!DOCTYPE html><html lang="pt-BR" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRITO 220 — Alex Fabiano Longo | Music Collective</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'pitch': '#09090A',
+            'concrete-dark': '#131316',
+            'concrete-elevated': '#1C1C20',
+            'concrete-border': '#34343B',
+            'zine-paper': '#EFECE4',
+            'zine-surface': '#E2DDD3',
+            'zine-border': '#BEB7A7',
+            'punk-red': '#C41622',
+            'punk-red-bright': '#FF424E',
+            'punk-red-ink': '#FBF9F5',
+            'ink-paper': '#F4F1EA',
+            'ink-ash': '#C2BEB5',
+            'ink-pitch': '#09090A',
+            'ink-concrete': '#403F46'
+          },
+          fontFamily: {
+            'display': ['"Syne"', 'sans-serif'],
+            'body': ['"DM Sans"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace']
+          },
+          fontSize: {
+            'hero-xl': ['64px', { lineHeight: '64px', letterSpacing: '-0.03em', fontWeight: '800' }],
+            'hero-xl-mobile': ['38px', { lineHeight: '40px', letterSpacing: '-0.025em', fontWeight: '800' }],
+            'section-lg': ['44px', { lineHeight: '48px', letterSpacing: '-0.025em', fontWeight: '700' }],
+            'section-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' }],
+            'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '700' }],
+            'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0em', fontWeight: '400' }],
+            'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+            'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1em', fontWeight: '700' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.08em', fontWeight: '400' }]
+          },
+          spacing: {
+            'xs': '4px',
+            'sm': '8px',
+            'md': '16px',
+            'lg': '24px',
+            'xl': '32px',
+            '2xl': '48px',
+            '3xl': '72px',
+            '4xl': '96px'
+          },
+          borderRadius: {
+            'none': '0px',
+            'sm': '2px',
+            'md': '4px'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-pitch text-ink-paper font-body antialiased selection:bg-punk-red selection:text-punk-red-ink">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-50 bg-pitch border-b-2 border-punk-red">
+      <div class="max-w-7xl mx-auto px-lg md:px-xl h-20 flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <a href="#inicio" class="shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-punk-red">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBCJgnov0FvfdcgjfGRBLoAlHA4mP8IPkxBIw35Z5MXKmGaS_Y8_Ocailoi-alE96zNH9Y615HRsgqL5sHUHd5yA1pnpoetFEIhYcZesMYJBIGiNEWKqBWvuCSjh7cab5No5TIs5nnyIPTofZVRVbgh1JLqdYayhnNDqJDLIgFP639bYaqA8NAC76UQBTDb8gAqvoEKleu3WQUW2b2VtlKlr-GYb59br-3IVUn9vBspwpMZ_wVRbisJSg" alt="Emblema oficial GRITO 220" class="h-12 w-12 object-contain" data-stitch-original-src="cd948750e50089a3===../../uploads/emblema-punk-grito-220-1bdecc.png">
+          </a>
+          <span class="hidden lg:inline-block h-5 w-px bg-concrete-border"></span>
+          <a href="../home-redesign/HomeRedesign.html" class="hidden lg:inline-flex items-center gap-xs font-mono text-label-sm font-normal text-ink-ash uppercase hover:text-ink-paper transition-colors" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+            <span>ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+          </a>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav aria-label="Navegação principal GRITO 220" class="hidden md:flex items-center gap-lg">
+          <a href="#inicio" class="font-mono text-label-sm font-normal text-ink-ash uppercase hover:text-punk-red-bright transition-colors" data-design-text-token="label-sm">INÍCIO</a>
+          <a href="#sobre" class="font-mono text-label-sm font-normal text-ink-ash uppercase hover:text-punk-red-bright transition-colors" data-design-text-token="label-sm">SOBRE</a>
+          <a href="#lancamentos" class="font-mono text-label-sm font-normal text-ink-ash uppercase hover:text-punk-red-bright transition-colors" data-design-text-token="label-sm">LANÇAMENTOS</a>
+          <a href="#musica" class="font-mono text-label-sm font-normal text-ink-ash uppercase hover:text-punk-red-bright transition-colors" data-design-text-token="label-sm">MÚSICA</a>
+          <a href="#contato" class="font-mono text-label-sm font-normal text-ink-ash uppercase hover:text-punk-red-bright transition-colors" data-design-text-token="label-sm">CONTATO</a>
+        </nav>
+
+        <!-- Mobile Menu Toggle -->
+        <button id="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Abrir menu de navegação" class="md:hidden inline-flex items-center justify-center p-sm border-2 border-concrete-border text-ink-paper hover:border-punk-red transition-colors">
+          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        </button>
+      </div>
+
+      <!-- Mobile Navigation Drawer -->
+      <nav id="mobile-nav" aria-label="Navegação mobile GRITO 220" hidden class="md:hidden bg-concrete-dark border-t border-concrete-border px-lg py-md flex flex-col gap-sm">
+        <a href="#inicio" class="py-sm font-mono text-label-sm font-normal text-ink-paper uppercase border-b border-concrete-border" data-design-text-token="label-sm">INÍCIO</a>
+        <a href="#sobre" class="py-sm font-mono text-label-sm font-normal text-ink-paper uppercase border-b border-concrete-border" data-design-text-token="label-sm">SOBRE</a>
+        <a href="#lancamentos" class="py-sm font-mono text-label-sm font-normal text-ink-paper uppercase border-b border-concrete-border" data-design-text-token="label-sm">LANÇAMENTOS</a>
+        <a href="#musica" class="py-sm font-mono text-label-sm font-normal text-ink-paper uppercase border-b border-concrete-border" data-design-text-token="label-sm">MÚSICA</a>
+        <a href="#contato" class="py-sm font-mono text-label-sm font-normal text-ink-paper uppercase border-b border-concrete-border" data-design-text-token="label-sm">CONTATO</a>
+        <a href="../home-redesign/HomeRedesign.html" class="pt-sm inline-flex items-center gap-xs font-mono text-label-sm font-normal text-punk-red-bright uppercase" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+          <span>ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+        </a>
+      </nav>
+    </header>
+
+    <main class="flex-1">
+
+      <!-- 1. HERO — IDENTIDADE GRITO 220 -->
+      <section id="inicio" class="relative bg-pitch border-b-2 border-concrete-border overflow-hidden">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-3xl">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl lg:gap-2xl items-center">
+
+            <!-- Left Column: Official Emblem + Punk Poster Headline -->
+            <div class="lg:col-span-6 flex flex-col items-start gap-lg">
+              <div class="inline-flex items-center gap-sm bg-punk-red text-punk-red-ink px-md py-xs -rotate-1">
+                <span class="font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+              </div>
+
+              <!-- Official GRITO 220 Emblem (Prominent Hero Anchor) -->
+              <div class="w-56 sm:w-64 md:w-72 border-2 border-concrete-border bg-pitch p-sm">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBCJgnov0FvfdcgjfGRBLoAlHA4mP8IPkxBIw35Z5MXKmGaS_Y8_Ocailoi-alE96zNH9Y615HRsgqL5sHUHd5yA1pnpoetFEIhYcZesMYJBIGiNEWKqBWvuCSjh7cab5No5TIs5nnyIPTofZVRVbgh1JLqdYayhnNDqJDLIgFP639bYaqA8NAC76UQBTDb8gAqvoEKleu3WQUW2b2VtlKlr-GYb59br-3IVUn9vBspwpMZ_wVRbisJSg" alt="Emblema oficial GRITO 220" class="w-full h-auto object-contain" data-stitch-original-src="cd948750e50089a3===../../uploads/emblema-punk-grito-220-1bdecc.png">
+              </div>
+
+              <div class="flex flex-col gap-sm">
+                <h1 class="font-display text-hero-xl-mobile md:text-hero-xl text-ink-paper uppercase tracking-tight" data-design-text-token="hero-xl">
+                  GRITO 220
+                </h1>
+                <p class="font-body text-body-lg text-ink-ash max-w-prose text-pretty" data-design-text-token="body-lg">
+                  Música independente. Atitude sem concessões.
+                </p>
+              </div>
+
+              <!-- Hero Actions -->
+              <div class="flex flex-wrap items-center gap-md pt-xs">
+                <a href="#lancamentos" class="inline-flex items-center gap-sm bg-punk-red hover:bg-punk-red-bright text-punk-red-ink px-lg py-md font-mono text-label-md uppercase transition-colors" data-design-text-token="label-md">
+                  <span>OUVIR LANÇAMENTOS</span>
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">arrow_downward</span>
+                </a>
+                <a href="#musica" class="inline-flex items-center gap-sm bg-pitch border-2 border-ink-paper hover:border-punk-red hover:text-punk-red-bright text-ink-paper px-lg py-md font-mono text-label-md uppercase transition-colors" data-design-text-token="label-md">
+                  <span>PLATAFORMAS</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Right Column: Punk Poster & Urban Skate Collage Visual -->
+            <div class="lg:col-span-6">
+              <div class="relative bg-concrete-dark border-2 border-ink-paper p-sm md:p-md">
+                <div class="relative overflow-hidden border border-concrete-border">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCS2A80nFpQDKIkvZyISarQd3A2suL1Rb2vmnUCVA5nRyCrSlI40Sv1CZIp43PNbYEVmk_hlwpYKJSQxZqWkbpUyi7H75Bvh-ojl-STzgCjINO5kcgYXhNeq5zVXVVMzb6hwXRadcbkkehsajI5W36JIiuiql5nAzRSb_YaHctwP1rGpvbcZOz2qBDYUhkhI_rTOv-ob7ZihRfEI9UsNTKR2a7kyHtTnpcypVTpwZLc7EYSF4pe5Ry4flU" alt="Colagem urbana de cartazes punk, textura de concreto e grafismo de rua" class="w-full h-72 sm:h-80 lg:h-96 object-cover" data-stitch-original-src="217db00843383637===../../images/grito_hero_poster.jpg">
+                </div>
+                <div class="mt-md flex items-center justify-between gap-md pt-sm border-t-2 border-punk-red">
+                  <span class="font-mono text-label-sm font-normal text-ink-paper uppercase" data-design-text-token="label-sm">PUNK / ALTERNATIVE / UNDERGROUND</span>
+                  <span class="font-mono text-label-sm font-normal text-punk-red-bright uppercase" data-design-text-token="label-sm">CULTURA URBANA</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. SOBRE O PROJETO -->
+      <section id="sobre" class="bg-zine-paper text-ink-pitch border-b-2 border-ink-pitch">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-3xl">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl lg:gap-2xl items-center">
+
+            <!-- Zine Collage Composition -->
+            <div class="lg:col-span-5 order-2 lg:order-1">
+              <div class="relative bg-pitch p-sm border-2 border-ink-pitch">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCgJf3V2y5Pl6THvTSb7jbnYOtXoBTm5t8zov-ZxCey5i8haheQBJor-Z2uaD4G4Yn_2DXWk0NbxfqmkVzhdLhzMYGxZ2wQcZgVtg4a4QltI2zL6641OaVDSfA2pWh_wAaEeCQmw0yB78VClFxm_f-uhF54Wcsu5vd4Hea2VuVrHRQHQs4Bv3sq9NiwXPqH1pVbMZMxY-j87_lZZIBO4j-VG2i064LDQAZGEzT5aGGhcaRd4rGJI3DmfZU" alt="Composição editorial estilo fanzine independente sobre concreto escuro" class="w-full h-64 sm:h-72 object-cover" data-stitch-original-src="121764027429d728===../../images/grito_about_zine.jpg">
+                <div class="mt-sm bg-zine-surface border border-ink-pitch p-md flex items-center justify-between gap-md">
+                  <div class="flex items-center gap-md">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrBCJgnov0FvfdcgjfGRBLoAlHA4mP8IPkxBIw35Z5MXKmGaS_Y8_Ocailoi-alE96zNH9Y615HRsgqL5sHUHd5yA1pnpoetFEIhYcZesMYJBIGiNEWKqBWvuCSjh7cab5No5TIs5nnyIPTofZVRVbgh1JLqdYayhnNDqJDLIgFP639bYaqA8NAC76UQBTDb8gAqvoEKleu3WQUW2b2VtlKlr-GYb59br-3IVUn9vBspwpMZ_wVRbisJSg" alt="Selo oficial GRITO 220" class="h-12 w-12 object-contain bg-pitch p-xs border border-ink-pitch shrink-0" data-stitch-original-src="cd948750e50089a3===../../uploads/emblema-punk-grito-220-1bdecc.png">
+                    <div class="flex flex-col">
+                      <span class="font-mono text-label-md text-ink-pitch uppercase" data-design-text-token="label-md">GRITO 220</span>
+                      <span class="font-mono text-label-sm font-normal text-ink-concrete uppercase" data-design-text-token="label-sm">EXPRESSÃO INDEPENDENTE</span>
+                    </div>
+                  </div>
+                  <span class="h-3 w-3 bg-punk-red shrink-0"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Editorial Text -->
+            <div class="lg:col-span-7 order-1 lg:order-2 flex flex-col items-start gap-lg">
+              <span class="inline-block bg-ink-pitch text-ink-paper px-md py-xs font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">
+                SOBRE O PROJETO
+              </span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-pitch uppercase text-balance" data-design-text-token="section-lg">
+                SEM FILTROS. SEM RÓTULOS.
+              </h2>
+              <p class="font-body text-body-lg text-ink-concrete max-w-prose text-pretty" data-design-text-token="body-lg">
+                GRITO 220 é um projeto musical independente que carrega uma identidade visual alternativa, urbana e de forte personalidade.
+              </p>
+              <div class="w-full pt-md border-t-2 border-ink-pitch flex flex-wrap items-center justify-between gap-md">
+                <span class="font-mono text-label-sm font-normal text-ink-pitch uppercase" data-design-text-token="label-sm">ATITUDE • REBELDIA • AUTENTICIDADE</span>
+                <span class="font-mono text-label-sm font-normal text-punk-red uppercase" data-design-text-token="label-sm">ALEX FABIANO LONGO COLLECTIVE</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. IDENTIDADE SONORA -->
+      <section class="bg-concrete-dark text-ink-paper border-b-2 border-concrete-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-3xl flex flex-col gap-xl">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-md pb-lg border-b-2 border-concrete-border">
+            <div class="flex flex-col gap-sm">
+              <span class="font-mono text-label-sm font-normal text-punk-red-bright uppercase" data-design-text-token="label-sm">IDENTIDADE SONORA</span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-paper uppercase" data-design-text-token="section-lg">
+                THE SOUND OF GRITO 220
+              </h2>
+            </div>
+            <span class="inline-block h-1 w-20 bg-punk-red"></span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-stretch">
+            <!-- Expressive Punk Soundwave Graphic -->
+            <div class="lg:col-span-6 bg-pitch border-2 border-concrete-border p-lg md:p-xl flex flex-col justify-between gap-lg">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">PULSO &amp; PRESSÃO SONORA</span>
+                <span class="h-3 w-3 bg-punk-red"></span>
+              </div>
+              <div class="py-md">
+                <svg viewBox="0 0 480 120" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-24" aria-hidden="true">
+                  <path d="M0 60 L24 22 L42 96 L64 14 L88 104 L112 28 L134 88 L158 18 L182 106 L204 32 L228 92 L252 10 L276 110 L300 24 L324 94 L348 18 L372 102 L396 34 L420 88 L444 26 L464 82 L480 60" stroke="#D91E2A" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"></path>
+                  <path d="M0 60 L30 42 L58 78 L90 30 L122 86 L154 38 L186 82 L218 28 L250 92 L282 34 L314 84 L346 40 L378 80 L410 32 L442 76 L480 60" stroke="#F4F1EA" stroke-width="1.5" stroke-dasharray="6 4"></path>
+                  <line x1="0" y1="60" x2="480" y2="60" stroke="#34343B" stroke-width="1"></line>
+                </svg>
+              </div>
+              <div class="flex items-center justify-between pt-md border-t border-concrete-border">
+                <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">GRITO 220 SONIC SIGNATURE</span>
+                <span class="h-1 w-12 bg-punk-red"></span>
+              </div>
+            </div>
+
+            <!-- Future Musical Attributes (No Invented Data) -->
+            <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <div class="bg-concrete-elevated border-2 border-concrete-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-mono text-label-sm font-normal text-punk-red-bright uppercase" data-design-text-token="label-sm">01 // GÊNEROS MUSICAIS</span>
+                <span class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">A DEFINIR</span>
+              </div>
+              <div class="bg-concrete-elevated border-2 border-concrete-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-mono text-label-sm font-normal text-punk-red-bright uppercase" data-design-text-token="label-sm">02 // SUBGÊNEROS</span>
+                <span class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">A DEFINIR</span>
+              </div>
+              <div class="bg-concrete-elevated border-2 border-concrete-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-mono text-label-sm font-normal text-punk-red-bright uppercase" data-design-text-token="label-sm">03 // CARACTERÍSTICAS</span>
+                <span class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">A DEFINIR</span>
+              </div>
+              <div class="bg-concrete-elevated border-2 border-concrete-border p-lg flex flex-col justify-between gap-md">
+                <span class="font-mono text-label-sm font-normal text-punk-red-bright uppercase" data-design-text-token="label-sm">04 // IDIOMAS</span>
+                <span class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">A DEFINIR</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. LANÇAMENTOS E CATÁLOGO MUSICAL -->
+      <section id="lancamentos" class="bg-zine-paper text-ink-pitch border-b-2 border-ink-pitch">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-3xl flex flex-col gap-2xl">
+
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-md pb-lg border-b-2 border-ink-pitch">
+            <div class="flex flex-col gap-sm">
+              <span class="inline-block w-fit bg-punk-red text-punk-red-ink px-md py-xs font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">
+                CATÁLOGO OFICIAL
+              </span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-pitch uppercase" data-design-text-token="section-lg">
+                RELEASES &amp; CATALOG
+              </h2>
+            </div>
+            <p class="font-body text-body-md text-ink-concrete max-w-md text-pretty" data-design-text-token="body-md">
+              Descoberta, audição e distribuição oficial das produções do projeto GRITO 220.
+            </p>
+          </div>
+
+          <!-- FEATURED RELEASE -->
+          <div class="bg-pitch text-ink-paper border-2 border-ink-pitch">
+            <div class="px-lg py-md bg-concrete-dark border-b-2 border-concrete-border flex flex-wrap items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <span class="h-2.5 w-2.5 bg-punk-red"></span>
+                <span class="font-mono text-label-md text-ink-paper uppercase" data-design-text-token="label-md">FEATURED RELEASE</span>
+              </div>
+              <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">LANÇAMENTO EM DESTAQUE</span>
+            </div>
+
+            <div class="p-lg md:p-xl grid grid-cols-1 lg:grid-cols-12 gap-xl items-center">
+              <!-- Large Album Artwork Slot -->
+              <div class="lg:col-span-5">
+                <div class="aspect-square w-full bg-concrete-dark border-2 border-concrete-border flex flex-col items-center justify-center gap-md p-lg text-center">
+                  <span class="material-symbols-outlined text-section-lg text-punk-red-bright" aria-hidden="true">album</span>
+                  <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">CAPA DO LANÇAMENTO</span>
+                </div>
+              </div>
+
+              <!-- Featured Track Metadata & Visual Player -->
+              <div class="lg:col-span-7 flex flex-col gap-lg">
+                <div class="flex flex-wrap items-center gap-sm">
+                  <span class="bg-punk-red text-punk-red-ink px-sm py-xs font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">GRITO 220</span>
+                  <span class="border border-concrete-border px-sm py-xs font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">TIPO: A DEFINIR</span>
+                  <span class="border border-concrete-border px-sm py-xs font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">VERSÃO: A DEFINIR</span>
+                  <span class="border border-concrete-border px-sm py-xs font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">DATA: A DEFINIR</span>
+                </div>
+
+                <div class="flex flex-col gap-xs">
+                  <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">FAIXA PRINCIPAL</span>
+                  <h3 class="font-display text-section-lg-mobile md:text-section-lg text-ink-paper uppercase" data-design-text-token="section-lg">
+                    TÍTULO DO LANÇAMENTO
+                  </h3>
+                </div>
+
+                <!-- Visual Audio Player -->
+                <div class="bg-concrete-dark border-2 border-concrete-border p-md flex flex-col gap-md">
+                  <div class="flex items-center gap-md">
+                    <button type="button" class="player-toggle shrink-0 h-11 w-11 bg-punk-red hover:bg-punk-red-bright text-punk-red-ink flex items-center justify-center transition-colors" aria-label="Alternar reprodução visual">
+                      <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+                    </button>
+                    <div class="flex-1 flex flex-col gap-xs min-w-0">
+                      <div class="flex items-center justify-between gap-sm">
+                        <span class="font-mono text-label-sm font-normal text-ink-paper uppercase" data-design-text-token="label-sm">AUDIO PREVIEW</span>
+                        <span class="font-mono text-label-sm font-normal text-ink-ash tabular-nums" data-design-text-token="label-sm">00:00 / --:--</span>
+                      </div>
+                      <div class="w-full h-2 bg-pitch border border-concrete-border overflow-hidden">
+                        <div class="h-full w-1/3 bg-punk-red"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Featured Actions -->
+                <div class="flex flex-wrap items-center gap-md">
+                  <a href="#musica" class="inline-flex items-center gap-sm bg-punk-red hover:bg-punk-red-bright text-punk-red-ink px-lg py-md font-mono text-label-md uppercase transition-colors" data-design-text-token="label-md">
+                    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">headphones</span>
+                    <span>OUVIR NAS PLATAFORMAS</span>
+                  </a>
+                  <span class="inline-flex items-center gap-sm bg-concrete-dark border border-concrete-border text-ink-ash px-lg py-md font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">download</span>
+                    <span>DOWNLOAD: QUANDO AUTORIZADO</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ALL TRACKS -->
+          <div class="bg-pitch text-ink-paper border-2 border-ink-pitch">
+            <div class="px-lg py-md bg-concrete-dark border-b-2 border-concrete-border flex flex-wrap items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <span class="h-2.5 w-2.5 bg-punk-red"></span>
+                <span class="font-mono text-label-md text-ink-paper uppercase" data-design-text-token="label-md">ALL TRACKS</span>
+              </div>
+              <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">SUPORTE A MÚLTIPLAS VERSÕES DE GRAVAÇÃO</span>
+            </div>
+
+            <!-- Table Header (Desktop) -->
+            <div class="hidden md:grid grid-cols-12 gap-md px-lg py-sm bg-concrete-elevated border-b border-concrete-border">
+              <span class="col-span-5 font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">FAIXA / PROJETO</span>
+              <span class="col-span-3 font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">VERSÃO</span>
+              <span class="col-span-2 font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">DATA / DURAÇÃO</span>
+              <span class="col-span-2 font-mono text-label-sm font-normal text-ink-ash uppercase text-right" data-design-text-token="label-sm">AÇÕES</span>
+            </div>
+
+            <!-- Track Rows -->
+            <div class="divide-y divide-concrete-border">
+              <!-- Row 1 -->
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-md px-lg py-md items-center hover:bg-concrete-dark transition-colors">
+                <div class="md:col-span-5 flex items-center gap-md min-w-0">
+                  <div class="h-12 w-12 shrink-0 bg-concrete-dark border border-concrete-border flex items-center justify-center">
+                    <span class="material-symbols-outlined text-punk-red-bright" aria-hidden="true">album</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-display text-body-lg text-ink-paper uppercase" data-design-text-token="body-lg">FAIXA 01 — A DEFINIR</span>
+                    <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">GRITO 220</span>
+                  </div>
+                </div>
+                <div class="md:col-span-3">
+                  <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">VERSÃO A DEFINIR</span>
+                </div>
+                <div class="md:col-span-2">
+                  <span class="font-mono text-label-sm font-normal text-ink-ash tabular-nums" data-design-text-token="label-sm">--/--/---- • --:--</span>
+                </div>
+                <div class="md:col-span-2 flex items-center md:justify-end gap-sm">
+                  <button type="button" class="player-toggle h-9 w-9 bg-punk-red hover:bg-punk-red-bright text-punk-red-ink flex items-center justify-center transition-colors" aria-label="Reproduzir faixa 01">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                  </button>
+                  <a href="#musica" class="h-9 w-9 border border-concrete-border hover:border-ink-paper text-ink-paper flex items-center justify-center transition-colors" aria-label="Ver plataformas da faixa 01">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">headphones</span>
+                  </a>
+                  <span class="h-9 w-9 border border-concrete-border text-ink-ash flex items-center justify-center" title="Download quando autorizado" aria-label="Download quando autorizado">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">download</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Row 2 -->
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-md px-lg py-md items-center hover:bg-concrete-dark transition-colors">
+                <div class="md:col-span-5 flex items-center gap-md min-w-0">
+                  <div class="h-12 w-12 shrink-0 bg-concrete-dark border border-concrete-border flex items-center justify-center">
+                    <span class="material-symbols-outlined text-punk-red-bright" aria-hidden="true">album</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-display text-body-lg text-ink-paper uppercase" data-design-text-token="body-lg">FAIXA 02 — A DEFINIR</span>
+                    <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">GRITO 220</span>
+                  </div>
+                </div>
+                <div class="md:col-span-3">
+                  <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">VERSÃO A DEFINIR</span>
+                </div>
+                <div class="md:col-span-2">
+                  <span class="font-mono text-label-sm font-normal text-ink-ash tabular-nums" data-design-text-token="label-sm">--/--/---- • --:--</span>
+                </div>
+                <div class="md:col-span-2 flex items-center md:justify-end gap-sm">
+                  <button type="button" class="player-toggle h-9 w-9 bg-punk-red hover:bg-punk-red-bright text-punk-red-ink flex items-center justify-center transition-colors" aria-label="Reproduzir faixa 02">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                  </button>
+                  <a href="#musica" class="h-9 w-9 border border-concrete-border hover:border-ink-paper text-ink-paper flex items-center justify-center transition-colors" aria-label="Ver plataformas da faixa 02">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">headphones</span>
+                  </a>
+                  <span class="h-9 w-9 border border-concrete-border text-ink-ash flex items-center justify-center" title="Material exclusivo DJ Network" aria-label="Material exclusivo DJ Network">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">lock</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Row 3 -->
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-md px-lg py-md items-center hover:bg-concrete-dark transition-colors">
+                <div class="md:col-span-5 flex items-center gap-md min-w-0">
+                  <div class="h-12 w-12 shrink-0 bg-concrete-dark border border-concrete-border flex items-center justify-center">
+                    <span class="material-symbols-outlined text-punk-red-bright" aria-hidden="true">album</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-display text-body-lg text-ink-paper uppercase" data-design-text-token="body-lg">FAIXA 03 — A DEFINIR</span>
+                    <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">GRITO 220</span>
+                  </div>
+                </div>
+                <div class="md:col-span-3">
+                  <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">VERSÃO A DEFINIR</span>
+                </div>
+                <div class="md:col-span-2">
+                  <span class="font-mono text-label-sm font-normal text-ink-ash tabular-nums" data-design-text-token="label-sm">--/--/---- • --:--</span>
+                </div>
+                <div class="md:col-span-2 flex items-center md:justify-end gap-sm">
+                  <button type="button" class="player-toggle h-9 w-9 bg-punk-red hover:bg-punk-red-bright text-punk-red-ink flex items-center justify-center transition-colors" aria-label="Reproduzir faixa 03">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                  </button>
+                  <a href="#musica" class="h-9 w-9 border border-concrete-border hover:border-ink-paper text-ink-paper flex items-center justify-center transition-colors" aria-label="Ver plataformas da faixa 03">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">headphones</span>
+                  </a>
+                  <span class="h-9 w-9 border border-concrete-border text-ink-ash flex items-center justify-center" title="Download não disponível" aria-label="Download não disponível">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">remove</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 5. STREAMING PLATFORMS & DOWNLOADS -->
+      <section id="musica" class="bg-pitch text-ink-paper border-b-2 border-concrete-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-3xl flex flex-col gap-2xl">
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+            <!-- Central Smartlink Column -->
+            <div class="lg:col-span-5 flex flex-col gap-lg">
+              <div class="flex flex-col gap-sm">
+                <span class="font-mono text-label-sm font-normal text-punk-red-bright uppercase" data-design-text-token="label-sm">STREAMING &amp; DISTRIBUIÇÃO</span>
+                <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-paper uppercase" data-design-text-token="section-lg">
+                  LISTEN TO GRITO 220
+                </h2>
+                <p class="font-body text-body-md text-ink-ash text-pretty" data-design-text-token="body-md">
+                  Acesso centralizado via Smartlink oficial e destinos individuais quando configurados para cada lançamento.
+                </p>
+              </div>
+
+              <!-- Smartlink Card -->
+              <div class="bg-concrete-dark border-2 border-punk-red p-lg flex items-center justify-between gap-md">
+                <div class="flex flex-col gap-xs min-w-0">
+                  <span class="font-mono text-label-sm font-normal text-punk-red-bright uppercase" data-design-text-token="label-sm">SMARTLINK CENTRAL</span>
+                  <span class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">DESTINO UNIFICADO</span>
+                  <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">AGUARDANDO CONFIGURAÇÃO</span>
+                </div>
+                <span class="material-symbols-outlined text-section-lg text-punk-red-bright shrink-0" aria-hidden="true">hub</span>
+              </div>
+            </div>
+
+            <!-- Individual Platforms Grid (Non-clickable until configured) -->
+            <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-md">
+              <div class="bg-concrete-dark border-2 border-concrete-border p-lg flex flex-col justify-between gap-lg">
+                <span class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">SPOTIFY</span>
+                <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">NÃO CONFIGURADO</span>
+              </div>
+              <div class="bg-concrete-dark border-2 border-concrete-border p-lg flex flex-col justify-between gap-lg">
+                <span class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">APPLE MUSIC</span>
+                <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">NÃO CONFIGURADO</span>
+              </div>
+              <div class="bg-concrete-dark border-2 border-concrete-border p-lg flex flex-col justify-between gap-lg">
+                <span class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">YOUTUBE MUSIC</span>
+                <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">NÃO CONFIGURADO</span>
+              </div>
+              <div class="bg-concrete-dark border-2 border-concrete-border p-lg flex flex-col justify-between gap-lg">
+                <span class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">AMAZON MUSIC</span>
+                <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">NÃO CONFIGURADO</span>
+              </div>
+              <div class="bg-concrete-dark border-2 border-concrete-border p-lg flex flex-col justify-between gap-lg">
+                <span class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">DEEZER</span>
+                <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">NÃO CONFIGURADO</span>
+              </div>
+              <div class="bg-concrete-dark border-2 border-concrete-border p-lg flex flex-col justify-between gap-lg">
+                <span class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">TIDAL</span>
+                <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">NÃO CONFIGURADO</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Public Downloads vs Restricted DJ Network Materials -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
+            <div class="bg-concrete-dark border-2 border-concrete-border p-lg md:p-xl flex flex-col justify-between gap-md">
+              <div class="flex items-center justify-between gap-md">
+                <span class="bg-punk-red text-punk-red-ink px-sm py-xs font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">ACESSO PÚBLICO</span>
+                <span class="material-symbols-outlined text-ink-paper" aria-hidden="true">download</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <h3 class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">DOWNLOADS AUTORIZADOS</h3>
+                <p class="font-body text-body-md text-ink-ash text-pretty" data-design-text-token="body-md">
+                  Arquivos de áudio públicos, versões promocionais e versões estendidas quando liberadas pelo projeto.
+                </p>
+              </div>
+            </div>
+
+            <div class="bg-concrete-dark border-2 border-concrete-border p-lg md:p-xl flex flex-col justify-between gap-md">
+              <div class="flex items-center justify-between gap-md">
+                <span class="border border-punk-red text-punk-red-bright px-sm py-xs font-mono text-label-sm font-normal uppercase" data-design-text-token="label-sm">ACESSO RESTRITO • DJ NETWORK</span>
+                <span class="material-symbols-outlined text-punk-red-bright" aria-hidden="true">lock</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <h3 class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">MATERIAIS EXCLUSIVOS</h3>
+                <p class="font-body text-body-md text-ink-ash text-pretty" data-design-text-token="body-md">
+                  Instrumentais, stems, pacotes de remix e materiais exclusivos destinados a usuários autorizados da DJ Network.
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 6. UPCOMING RELEASES -->
+      <section class="bg-concrete-dark text-ink-paper border-b-2 border-concrete-border">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-2xl md:py-3xl flex flex-col gap-xl">
+          <div class="flex flex-wrap items-end justify-between gap-md pb-lg border-b-2 border-concrete-border">
+            <div class="flex flex-col gap-sm">
+              <span class="font-mono text-label-sm font-normal text-punk-red-bright uppercase" data-design-text-token="label-sm">AGENDA DE LANÇAMENTOS</span>
+              <h2 class="font-display text-section-lg-mobile md:text-section-lg text-ink-paper uppercase" data-design-text-token="section-lg">
+                UPCOMING RELEASES
+              </h2>
+            </div>
+            <span class="border border-concrete-border px-md py-xs font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">
+              OCULTO QUANDO NÃO CONFIGURADO
+            </span>
+          </div>
+
+          <div class="bg-pitch border-2 border-concrete-border p-lg md:p-xl grid grid-cols-1 md:grid-cols-12 gap-lg items-center">
+            <div class="md:col-span-3">
+              <div class="aspect-square w-full bg-concrete-dark border border-concrete-border flex flex-col items-center justify-center gap-sm p-md text-center">
+                <span class="material-symbols-outlined text-section-lg text-ink-ash" aria-hidden="true">schedule</span>
+                <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">ARTWORK</span>
+              </div>
+            </div>
+            <div class="md:col-span-9 flex flex-col gap-md">
+              <div class="flex flex-wrap items-center gap-sm">
+                <span class="border border-punk-red px-sm py-xs font-mono text-label-sm font-normal text-punk-red-bright uppercase" data-design-text-token="label-sm">STATUS: A DEFINIR</span>
+                <span class="border border-concrete-border px-sm py-xs font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">DATA PROGRAMADA: A DEFINIR</span>
+                <span class="border border-concrete-border px-sm py-xs font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">COUNTDOWN: QUANDO APLICÁVEL</span>
+              </div>
+              <h3 class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">
+                PRÓXIMO LANÇAMENTO — A DEFINIR
+              </h3>
+              <div class="flex flex-wrap items-center gap-md">
+                <span class="inline-flex items-center gap-xs border border-concrete-border px-md py-sm font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_circle</span>
+                  <span>PRÉVIA AUTORIZADA</span>
+                </span>
+                <span class="inline-flex items-center gap-xs border border-concrete-border px-md py-sm font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">bookmark_add</span>
+                  <span>PRE-SAVE (QUANDO CONFIGURADO)</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. DJ NETWORK (Discreet Access Point — No Login Form) -->
+      <section id="contato" class="bg-zine-paper text-ink-pitch border-b-2 border-ink-pitch">
+        <div class="max-w-7xl mx-auto px-lg md:px-xl py-xl md:py-2xl">
+          <div class="bg-zine-surface border-2 border-ink-pitch p-lg md:p-xl flex flex-col md:flex-row md:items-center justify-between gap-lg">
+            <div class="flex items-start gap-md max-w-2xl">
+              <div class="h-11 w-11 shrink-0 bg-pitch text-punk-red-bright flex items-center justify-center">
+                <span class="material-symbols-outlined" aria-hidden="true">key</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span class="font-mono text-label-sm font-normal text-ink-pitch uppercase" data-design-text-token="label-sm">DJ NETWORK • ÁREA RESTRITA</span>
+                <p class="font-body text-body-md text-ink-concrete text-pretty" data-design-text-token="body-md">
+                  Materiais promocionais e downloads exclusivos do projeto GRITO 220 destinados a DJs autorizados na rede.
+                </p>
+              </div>
+            </div>
+            <span class="inline-flex items-center justify-center gap-sm bg-pitch text-ink-paper border-2 border-ink-pitch px-lg py-md font-mono text-label-sm font-normal uppercase shrink-0" data-design-text-token="label-sm">
+              <span class="material-symbols-outlined text-body-md text-punk-red-bright" aria-hidden="true">arrow_forward</span>
+              <span>ACESSO DJ NETWORK</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 8. FOOTER -->
+    <footer class="bg-pitch text-ink-paper border-t-2 border-punk-red">
+      <div class="max-w-7xl mx-auto px-lg md:px-xl py-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-lg">
+        <div class="flex flex-col gap-xs">
+          <span class="font-display text-title-lg text-ink-paper uppercase" data-design-text-token="title-lg">GRITO 220</span>
+          <span class="font-mono text-label-sm font-normal text-ink-ash uppercase" data-design-text-token="label-sm">ALEX FABIANO LONGO — MUSIC COLLECTIVE</span>
+        </div>
+        <a href="../home-redesign/HomeRedesign.html" class="inline-flex items-center gap-sm border-2 border-concrete-border hover:border-punk-red text-ink-paper px-lg py-sm font-mono text-label-sm font-normal uppercase transition-colors" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-body-md text-punk-red-bright" aria-hidden="true">arrow_back</span>
+          <span>VOLTAR AO MUSIC COLLECTIVE</span>
+        </a>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById('mobile-menu-toggle');
+      var nav = document.getElementById('mobile-nav');
+      if (toggle && nav) {
+        toggle.addEventListener('click', function () {
+          var isHidden = nav.hasAttribute('hidden');
+          if (isHidden) {
+            nav.removeAttribute('hidden');
+            toggle.setAttribute('aria-expanded', 'true');
+          } else {
+            nav.setAttribute('hidden', '');
+            toggle.setAttribute('aria-expanded', 'false');
+          }
+        });
+        var links = nav.querySelectorAll('a');
+        links.forEach(function (link) {
+          link.addEventListener('click', function () {
+            nav.setAttribute('hidden', '');
+            toggle.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      var playerButtons = document.querySelectorAll('.player-toggle');
+      playerButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var icon = btn.querySelector('.material-symbols-outlined');
+          if (!icon) return;
+          icon.textContent = icon.textContent.trim() === 'play_arrow' ? 'pause' : 'play_arrow';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

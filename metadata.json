@@ -1,0 +1,6 @@
+{
+  "name": "ALEX FABIANO LONGO — Music Collective",
+  "description": "Coletivo musical independente que reúne os projetos ENDYX, ORVIXI, LUNINHO KIDS e GRITO 220, cada um com sua própria identidade visual, sonoridade e expressão artística.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

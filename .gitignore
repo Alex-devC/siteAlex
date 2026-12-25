@@ -1,0 +1,35 @@
+# Dependências
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Builds e artefatos
+build/
+dist/
+frontend/dist/
+backend/dist/
+coverage/
+
+# Sistema operacional e logs
+.DS_Store
+*.log
+npm-debug.log*
+
+# Variáveis de ambiente (nunca versionar credenciais reais)
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Arquivos enviados para o storage local (preservar apenas a estrutura .gitkeep)
+storage/**/*
+!storage/**/
+!storage/**/.gitkeep
+
+# Arquivos gerados pelo Prisma Client
+backend/node_modules/.prisma/

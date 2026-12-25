@@ -1,0 +1,249 @@
+/**
+ * Seed estrutural idempotente para Prisma (PostgreSQL / MySQL).
+ * Executar após configurar DATABASE_URL e rodar `prisma migrate dev`:
+ *   npm run prisma:seed
+ *
+ * Não cria usuários administradores com senha fixa no código nem faixas fictícias.
+ */
+import {PrismaClient} from '@prisma/client';
+import {SEED_COLLECTIVE, SEED_PROJECTS} from '../src/db/seedData.js';
+
+const prisma = new PrismaClient();
+
+async function main(): Promise<void> {
+  console.log('[Seed] Populando configurações do coletivo...');
+
+  const heroMediaPath = `external/stitch/${SEED_COLLECTIVE.heroImageOriginalName}`;
+  const heroMedia = await prisma.mediaAsset.upsert({
+    where: {relativePath: heroMediaPath},
+    update: {
+      originalName: SEED_COLLECTIVE.heroImageOriginalName,
+      storedFileName: SEED_COLLECTIVE.heroImageOriginalName,
+    },
+    create: {
+      originalName: SEED_COLLECTIVE.heroImageOriginalName,
+      storedFileName: SEED_COLLECTIVE.heroImageOriginalName,
+      category: 'IMAGENS',
+      relativePath: heroMediaPath,
+      extension: '.jpg',
+      mimeType: 'image/jpeg',
+      sizeBytes: 0,
+      visibility: 'PUBLIC',
+      isProvisional: false,
+    },
+  });
+
+  await prisma.collectiveSettings.upsert({
+    where: {id: SEED_COLLECTIVE.id},
+    update: {
+      brandName: SEED_COLLECTIVE.brandName,
+      subtitle: SEED_COLLECTIVE.subtitle,
+      heroKicker: SEED_COLLECTIVE.heroKicker,
+      heroTitle: SEED_COLLECTIVE.heroTitle,
+      heroDescription: SEED_COLLECTIVE.heroDescription,
+      heroBadgeLeft: SEED_COLLECTIVE.heroBadgeLeft,
+      heroBadgeRight: SEED_COLLECTIVE.heroBadgeRight,
+      heroImageId: heroMedia.id,
+      aboutKicker: SEED_COLLECTIVE.aboutKicker,
+      aboutTitle: SEED_COLLECTIVE.aboutTitle,
+      aboutDescription: SEED_COLLECTIVE.aboutDescription,
+      aboutTagLeft: SEED_COLLECTIVE.aboutTagLeft,
+      aboutTagRight: SEED_COLLECTIVE.aboutTagRight,
+      footerCopyright: SEED_COLLECTIVE.footerCopyright,
+    },
+    create: {
+      id: SEED_COLLECTIVE.id,
+      brandName: SEED_COLLECTIVE.brandName,
+      subtitle: SEED_COLLECTIVE.subtitle,
+      heroKicker: SEED_COLLECTIVE.heroKicker,
+      heroTitle: SEED_COLLECTIVE.heroTitle,
+      heroDescription: SEED_COLLECTIVE.heroDescription,
+      heroBadgeLeft: SEED_COLLECTIVE.heroBadgeLeft,
+      heroBadgeRight: SEED_COLLECTIVE.heroBadgeRight,
+      heroImageId: heroMedia.id,
+      aboutKicker: SEED_COLLECTIVE.aboutKicker,
+      aboutTitle: SEED_COLLECTIVE.aboutTitle,
+      aboutDescription: SEED_COLLECTIVE.aboutDescription,
+      aboutTagLeft: SEED_COLLECTIVE.aboutTagLeft,
+      aboutTagRight: SEED_COLLECTIVE.aboutTagRight,
+      footerCopyright: SEED_COLLECTIVE.footerCopyright,
+    },
+  });
+
+  for (const projectData of SEED_PROJECTS) {
+    console.log(`[Seed] Projeto: ${projectData.name} (${projectData.slug})`);
+
+    const project = await prisma.project.upsert({
+      where: {slug: projectData.slug},
+      update: {
+        displayOrder: projectData.displayOrder,
+        projectCode: projectData.projectCode,
+        name: projectData.name,
+        pageTitle: projectData.pageTitle,
+        tagline: projectData.tagline,
+        homeCardVariant: projectData.homeCardVariant,
+        aboutBadge: projectData.aboutBadge,
+        aboutHeadline: projectData.aboutHeadline,
+        aboutDescription: projectData.aboutDescription,
+        aboutMetaLeft: projectData.aboutMetaLeft,
+        aboutMetaRight: projectData.aboutMetaRight,
+        aboutCardLabel: projectData.aboutCardLabel,
+        aboutCardSublabel: projectData.aboutCardSublabel,
+        sonicKicker: projectData.sonicKicker,
+        sonicTitle: projectData.sonicTitle,
+        sonicCardLabel: projectData.sonicCardLabel,
+        sonicSignatureLabel: projectData.sonicSignatureLabel,
+        sonicLayout: projectData.sonicLayout,
+        catalogDescription: projectData.catalogDescription,
+        downloadPublicDesc: projectData.downloadPublicDesc,
+        downloadRestrictedDesc: projectData.downloadRestrictedDesc,
+        djNetworkDescription: projectData.djNetworkDescription,
+        status: 'PUBLISHED',
+        isVisibleOnHome: projectData.isVisibleOnHome,
+        showUpcomingSection: projectData.showUpcomingSection,
+      },
+      create: {
+        slug: projectData.slug,
+        displayOrder: projectData.displayOrder,
+        projectCode: projectData.projectCode,
+        name: projectData.name,
+        pageTitle: projectData.pageTitle,
+        tagline: projectData.tagline,
+        homeCardVariant: projectData.homeCardVariant,
+        aboutBadge: projectData.aboutBadge,
+        aboutHeadline: projectData.aboutHeadline,
+        aboutDescription: projectData.aboutDescription,
+        aboutMetaLeft: projectData.aboutMetaLeft,
+        aboutMetaRight: projectData.aboutMetaRight,
+        aboutCardLabel: projectData.aboutCardLabel,
+        aboutCardSublabel: projectData.aboutCardSublabel,
+        sonicKicker: projectData.sonicKicker,
+        sonicTitle: projectData.sonicTitle,
+        sonicCardLabel: projectData.sonicCardLabel,
+        sonicSignatureLabel: projectData.sonicSignatureLabel,
+        sonicLayout: projectData.sonicLayout,
+        catalogDescription: projectData.catalogDescription,
+        downloadPublicDesc: projectData.downloadPublicDesc,
+        downloadRestrictedDesc: projectData.downloadRestrictedDesc,
+        djNetworkDescription: projectData.djNetworkDescription,
+        status: 'PUBLISHED',
+        isVisibleOnHome: projectData.isVisibleOnHome,
+        showUpcomingSection: projectData.showUpcomingSection,
+      },
+    });
+
+    await prisma.projectTheme.upsert({
+      where: {projectId: project.id},
+      update: {
+        waveformVariant: projectData.theme.waveformVariant,
+        radiusScale: projectData.theme.radiusScale,
+        borderWeight: projectData.theme.borderWeight,
+        headerStyle: projectData.theme.headerStyle,
+        tokensJson: projectData.theme.tokens as unknown as object,
+      },
+      create: {
+        projectId: project.id,
+        waveformVariant: projectData.theme.waveformVariant,
+        radiusScale: projectData.theme.radiusScale,
+        borderWeight: projectData.theme.borderWeight,
+        headerStyle: projectData.theme.headerStyle,
+        tokensJson: projectData.theme.tokens as unknown as object,
+      },
+    });
+
+    await prisma.projectSonicPillar.deleteMany({where: {projectId: project.id}});
+    await prisma.projectSonicPillar.createMany({
+      data: projectData.sonicPillars.map((pillar) => ({
+        projectId: project.id,
+        sortOrder: pillar.sortOrder,
+        indexLabel: pillar.indexLabel,
+        title: pillar.title,
+        value: pillar.value,
+      })),
+    });
+
+    for (const link of projectData.streamingLinks) {
+      await prisma.projectStreamingLink.upsert({
+        where: {
+          projectId_platform: {
+            projectId: project.id,
+            platform: link.platform,
+          },
+        },
+        update: {
+          sortOrder: link.sortOrder,
+        },
+        create: {
+          projectId: project.id,
+          platform: link.platform,
+          url: link.url,
+          isActive: link.isActive,
+          sortOrder: link.sortOrder,
+        },
+      });
+    }
+
+    for (const asset of projectData.assets) {
+      const relativePath = `external/stitch/${projectData.slug}/${asset.slot.toLowerCase()}-${asset.originalName}`;
+      const ext = asset.originalName.slice(asset.originalName.lastIndexOf('.')).toLowerCase();
+      const mimeType = ext === '.png' ? 'image/png' : 'image/jpeg';
+
+      const media = await prisma.mediaAsset.upsert({
+        where: {relativePath},
+        update: {
+          originalName: asset.originalName,
+          storedFileName: asset.originalName,
+          isProvisional: asset.isProvisional,
+        },
+        create: {
+          originalName: asset.originalName,
+          storedFileName: asset.originalName,
+          category: 'IMAGENS',
+          projectId: project.id,
+          relativePath,
+          extension: ext,
+          mimeType,
+          sizeBytes: 0,
+          visibility: 'PUBLIC',
+          isProvisional: asset.isProvisional,
+        },
+      });
+
+      await prisma.projectAsset.upsert({
+        where: {
+          projectId_slot: {
+            projectId: project.id,
+            slot: asset.slot,
+          },
+        },
+        update: {
+          mediaAssetId: media.id,
+          altText: asset.altText,
+          captionLeft: asset.captionLeft,
+          captionRight: asset.captionRight,
+          isProvisional: asset.isProvisional,
+        },
+        create: {
+          projectId: project.id,
+          mediaAssetId: media.id,
+          slot: asset.slot,
+          altText: asset.altText,
+          captionLeft: asset.captionLeft,
+          captionRight: asset.captionRight,
+          isProvisional: asset.isProvisional,
+        },
+      });
+    }
+  }
+
+  console.log('[Seed] Concluído com sucesso (sem dados musicais fictícios).');
+}
+
+main()
+  .catch((error) => {
+    console.error('[Seed] Erro:', error);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

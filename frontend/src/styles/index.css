@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+@theme {
+  /* Fonts */
+  --font-display: "Syne", sans-serif;
+  --font-body: "DM Sans", sans-serif;
+  --font-mono: "Space Mono", monospace;
+
+  /* Collective (Home) */
+  --color-graphite: #111214;
+  --color-graphite-elevated: #1b1d21;
+  --color-graphite-border: #2d3036;
+  --color-paper: #f6f5f0;
+  --color-paper-dim: #eae8e1;
+  --color-paper-border: #d4d1c7;
+  --color-ink: #111214;
+  --color-ink-muted: #4a4d55;
+  --color-light-ink: #f6f5f0;
+  --color-light-ink-muted: #b8bcc4;
+  --color-signal: #d9260e;
+  --color-signal-ink: #ffffff;
+
+  /* ENDYX */
+  --color-endyx-obsidian: #09090b;
+  --color-endyx-graphite: #111214;
+  --color-endyx-elevated: #181a1f;
+  --color-endyx-border: #2a2d35;
+  --color-endyx-ink: #f8f8fa;
+  --color-endyx-muted: #b4b6be;
+  --color-endyx-red: #d91422;
+  --color-endyx-accent: #ff1e2d;
+
+  /* ORVIXI */
+  --color-orvixi-card-bg: #0c291b;
+  --color-orvixi-card-gold: #e5a93c;
+  --color-orvixi-card-ink: #f4efe2;
+  --color-orvixi-card-muted: #c8d3cb;
+  --color-orvixi-forest-deep: #0b2418;
+  --color-orvixi-forest: #113222;
+  --color-orvixi-forest-elevated: #18422d;
+  --color-orvixi-forest-border: #265b40;
+  --color-orvixi-sand-light: #f6efe0;
+  --color-orvixi-sand-surface: #ede2cc;
+  --color-orvixi-sand-border: #d8c8aa;
+  --color-orvixi-ink-cream: #f7f2e7;
+  --color-orvixi-ink-sage: #c8d6cd;
+  --color-orvixi-ink-forest: #0b2418;
+  --color-orvixi-ink-forest-muted: #3a5445;
+  --color-orvixi-gold: #e09f3e;
+  --color-orvixi-sunset: #d97736;
+
+  /* LUNINHO KIDS */
+  --color-luninho-card-bg: #fff8e2;
+  --color-luninho-card-sun: #ffd447;
+  --color-luninho-card-sky: #1261d1;
+  --color-luninho-card-coral: #ff4d4d;
+  --color-luninho-card-ink: #18202c;
+  --color-luninho-card-muted: #3e4756;
+  --color-luninho-night-deep: #101636;
+  --color-luninho-night: #17204d;
+  --color-luninho-night-elevated: #202c66;
+  --color-luninho-night-border: #32418a;
+  --color-luninho-cloud-cream: #faf6eb;
+  --color-luninho-cloud-soft: #f0e8d4;
+  --color-luninho-cloud-border: #d8ccb0;
+  --color-luninho-moon-gold: #f2b705;
+  --color-luninho-moon-hover: #ffc928;
+  --color-luninho-sky-mint: #48b8a0;
+  --color-luninho-ink-cream: #faf6eb;
+  --color-luninho-ink-starlight: #cfd7f5;
+  --color-luninho-ink-night: #101636;
+  --color-luninho-ink-night-muted: #3b4673;
+
+  /* GRITO 220 */
+  --color-grito-card-bg: #151313;
+  --color-grito-card-paper: #efe8d8;
+  --color-grito-card-red: #d91422;
+  --color-grito-card-muted: #c9c1b2;
+  --color-grito-pitch: #09090a;
+  --color-grito-concrete-dark: #131316;
+  --color-grito-concrete-elevated: #1c1c20;
+  --color-grito-concrete-border: #34343b;
+  --color-grito-zine-paper: #efece4;
+  --color-grito-zine-surface: #e2ddd3;
+  --color-grito-zine-border: #beb7a7;
+  --color-grito-punk-red: #c41622;
+  --color-grito-punk-red-bright: #ff424e;
+  --color-grito-punk-red-ink: #fbf9f5;
+  --color-grito-ink-paper: #f4f1ea;
+  --color-grito-ink-ash: #c2beb5;
+  --color-grito-ink-pitch: #09090a;
+  --color-grito-ink-concrete: #403f46;
+}
+
+@layer utilities {
+  .font-display {
+    font-family: var(--font-display);
+  }
+  .font-body {
+    font-family: var(--font-body);
+  }
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
