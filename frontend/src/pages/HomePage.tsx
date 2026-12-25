@@ -503,13 +503,25 @@ export function HomePage({data, onNavigate}: HomePageProps) {
         </section>
       </main>
 
-      {/* Rodapé minimalista — ZERO links administrativos */}
+      {/* Rodapé minimalista com acesso interno discreto */}
       <footer className="bg-graphite text-light-ink">
         <div className="max-w-7xl mx-auto px-6 md:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <span className="font-mono text-xs uppercase tracking-widest text-light-ink-muted">
             {data.brandName} / {data.subtitle}
           </span>
-          <span className="font-mono text-xs text-light-ink-muted">{data.footerCopyright}</span>
+          <div className="flex flex-wrap items-center gap-5">
+            <span className="font-mono text-xs text-light-ink-muted">{data.footerCopyright}</span>
+            <a
+              href="/config"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/config');
+              }}
+              className="font-mono text-[11px] uppercase tracking-widest text-light-ink-muted/70 hover:text-light-ink transition-colors"
+            >
+              Área administrativa
+            </a>
+          </div>
         </div>
       </footer>
     </div>

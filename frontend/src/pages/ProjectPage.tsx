@@ -806,7 +806,7 @@ export function ProjectPage({project, onNavigate}: ProjectPageProps) {
         </section>
       </main>
 
-      {/* Footer — ZERO links administrativos */}
+      {/* Footer com acesso interno discreto */}
       <footer style={{backgroundColor: tokens.bgPrimary, color: tokens.textMuted}}>
         <div className="max-w-7xl mx-auto px-6 md:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <button
@@ -818,9 +818,22 @@ export function ProjectPage({project, onNavigate}: ProjectPageProps) {
             <ArrowLeft className="w-3.5 h-3.5" />
             Voltar ao coletivo
           </button>
-          <span className="font-mono text-xs uppercase tracking-widest">
-            {project.name} · ALEX FABIANO LONGO Music Collective
-          </span>
+          <div className="flex flex-wrap items-center gap-5">
+            <span className="font-mono text-xs uppercase tracking-widest">
+              {project.name} · ALEX FABIANO LONGO Music Collective
+            </span>
+            <a
+              href="/config"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('/config');
+              }}
+              className="font-mono text-[11px] uppercase tracking-widest opacity-60 hover:opacity-100 transition-opacity"
+              style={{color: tokens.textMuted}}
+            >
+              Área administrativa
+            </a>
+          </div>
         </div>
       </footer>
 
