@@ -1,4 +1,5 @@
 import {Router} from 'express';
+import {catalogRouter} from './catalog.routes.js';
 import {collectiveRouter} from './collective.routes.js';
 import {djRequestRouter} from './djRequest.routes.js';
 import {healthRouter} from './health.routes.js';
@@ -15,3 +16,6 @@ apiV1Router.use(mediaRouter);
 apiV1Router.use(collectiveRouter);
 apiV1Router.use(projectsRouter);
 apiV1Router.use(djRequestRouter);
+
+// Etapa 2.1: Catálogo musical (composições, versões, gravações/ISRC, lançamentos e distribuição)
+apiV1Router.use(catalogRouter);

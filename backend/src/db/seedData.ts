@@ -169,6 +169,33 @@ export const ALL_PLATFORMS: readonly StreamingPlatform[] = [
   'TIDAL',
 ];
 
+/**
+ * Tipos de versão iniciais (tabela extensível VersionType — não é enum fechado).
+ * Novos tipos podem ser cadastrados dinamicamente via API.
+ */
+export const SEED_VERSION_TYPES = [
+  {slug: 'original', name: 'Original', description: 'Versão original principal.', sortOrder: 1},
+  {slug: 'radio-edit', name: 'Radio Edit', description: 'Versão reduzida para rádio e streaming.', sortOrder: 2},
+  {slug: 'extended-mix', name: 'Extended Mix', description: 'Versão estendida com introdução e saída para mixagem.', sortOrder: 3},
+  {slug: 'festival-version', name: 'Festival Version', description: 'Versão adaptada para apresentações em palco/festival.', sortOrder: 4},
+  {slug: 'dj-intro', name: 'DJ Intro', description: 'Versão com introdução percussiva para DJs.', sortOrder: 5},
+  {slug: 'instrumental', name: 'Instrumental', description: 'Versão sem vocais principais.', sortOrder: 6},
+] as const;
+
+/**
+ * Plataformas externas iniciais (tabela extensível ExternalPlatform — não é enum fechado).
+ * Nenhuma URL ou integração real é pré-preenchida.
+ */
+export const SEED_EXTERNAL_PLATFORMS = [
+  {slug: 'spotify', name: 'Spotify', category: 'STREAMING', sortOrder: 1},
+  {slug: 'apple-music', name: 'Apple Music', category: 'STREAMING', sortOrder: 2},
+  {slug: 'youtube-music', name: 'YouTube Music', category: 'STREAMING', sortOrder: 3},
+  {slug: 'amazon-music', name: 'Amazon Music', category: 'STREAMING', sortOrder: 4},
+  {slug: 'deezer', name: 'Deezer', category: 'STREAMING', sortOrder: 5},
+  {slug: 'tidal', name: 'Tidal', category: 'STREAMING', sortOrder: 6},
+  {slug: 'soundcloud', name: 'SoundCloud', category: 'STREAMING', sortOrder: 7},
+] as const;
+
 function emptyStreamingLinks() {
   return ALL_PLATFORMS.map((platform, index) => ({
     platform,

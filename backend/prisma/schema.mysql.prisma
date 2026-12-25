@@ -93,10 +93,61 @@ enum ReleaseStatus {
   ARCHIVED
 }
 
-enum DownloadPolicy {
-  NONE
+enum TrackType {
+  PRIMARY
+  DERIVED
+}
+
+enum TrackStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ContentAccessLevel {
   PUBLIC
-  DJ_NETWORK
+  DJ_ONLY
+  RESTRICTED
+}
+
+enum RecordingStatus {
+  DRAFT
+  MASTERED
+  RELEASED
+  ARCHIVED
+}
+
+enum PublicationType {
+  STREAMING
+  DIRECT_RELEASE
+  EXCLUSIVE
+  PRE_SAVE
+  PREVIEW
+  VIDEO
+  DOWNLOAD
+  OTHER
+}
+
+enum PublicationStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  TAKEN_DOWN
+  ARCHIVED
+}
+
+enum ContributorRole {
+  PRIMARY_ARTIST
+  FEATURED_ARTIST
+  REMIXER
+  PRODUCER
+  CO_PRODUCER
+  COMPOSER
+  LYRICIST
+  VOCALIST
+  INSTRUMENTALIST
+  ENGINEER
+  OTHER
 }
 
 enum MediaCategory {
@@ -270,58 +321,242 @@ model ProjectStreamingLink {
 }
 
 // -----------------------------------------------------------------------------
-// LANÇAMENTOS, FAIXAS E MÚLTIPLAS VERSÕES
+// CATÁLOGO MUSICAL: COMPOSIÇÕES, ARTISTAS, TIPOS DE VERSÃO, MÚSICAS/VERSÕES,
+// GRAVAÇÕES (ISRC), LANÇAMENTOS E DISTRIBUIÇÃO EXTERNA
 // -----------------------------------------------------------------------------
 
-model Release {
-  id            String        @id @default(cuid())
-  projectId     String
-  project       Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  slug          String
-  title         String
-  releaseType   ReleaseType?
-  status        ReleaseStatus @default(DRAFT)
-  isFeatured    Boolean       @default(false)
-  releaseDate   DateTime?
-  showCountdown Boolean       @default(false)
-  presaveUrl    String?       @db.Text
-  smartlinkUrl  String?       @db.Text
-  coverAssetId  String?
-  coverAsset    MediaAsset?   @relation("ReleaseCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+model Artist {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  notes     String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  tracks           Track[]
-  djExclusiveItems DjExclusiveAsset[]
+  workCredits  MusicalWorkContributor[]
+  trackCredits TrackContributor[]
+
+  @@index([name])
+}
+
+model MusicalWork {
+  id          String   @id @default(cuid())
+  title       String
+  iswc        String?  @unique
+  description String?  @db.Text
+  notes       String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tracks       Track[]
+  recordings   Recording[]
+  contributors MusicalWorkContributor[]
+
+  @@index([title])
+}
+
+model MusicalWorkContributor {
+  id        String          @id @default(cuid())
+  workId    String
+  work      MusicalWork     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  artistId  String
+  artist    Artist          @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  role      ContributorRole @default(COMPOSER)
+  roleLabel String?
+  sortOrder Int             @default(0)
+  createdAt DateTime        @default(now())
+
+  @@unique([workId, artistId, role])
+  @@index([artistId])
+}
+
+model VersionType {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String   @unique
+  description String?  @db.Text
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tracks Track[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Release {
+  id              String        @id @default(cuid())
+  projectId       String
+  project         Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  slug            String
+  title           String
+  releaseType     ReleaseType?
+  status          ReleaseStatus @default(DRAFT)
+  isFeatured      Boolean       @default(false)
+  releaseDate     DateTime?
+  showCountdown   Boolean       @default(false)
+  upc             String?       @unique
+  catalogNumber   String?
+  distributorName String?
+  description     String?       @db.Text
+  presaveUrl      String?       @db.Text
+  smartlinkUrl    String?       @db.Text
+  coverAssetId    String?
+  coverAsset      MediaAsset?   @relation("ReleaseCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  releaseRecordings ReleaseRecording[]
+  publications      ExternalPublication[]
+  djExclusiveItems  DjExclusiveAsset[]
 
   @@unique([projectId, slug])
   @@index([projectId, status, isFeatured])
 }
 
 model Track {
-  id                    String         @id @default(cuid())
+  id                    String             @id @default(cuid())
   projectId             String
-  project               Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  releaseId             String
-  release               Release        @relation(fields: [releaseId], references: [id], onDelete: Cascade)
-  sortOrder             Int            @default(0)
+  project               Project            @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  workId                String?
+  work                  MusicalWork?       @relation(fields: [workId], references: [id], onDelete: SetNull)
+  trackType             TrackType
+  parentTrackId         String?
+  parentTrack           Track?             @relation("TrackHierarchy", fields: [parentTrackId], references: [id], onDelete: Restrict)
+  versions              Track[]            @relation("TrackHierarchy")
+  versionTypeId         String?
+  versionType           VersionType?       @relation(fields: [versionTypeId], references: [id], onDelete: SetNull)
+  sortOrder             Int                @default(0)
   title                 String
   versionLabel          String?
+  description           String?            @db.Text
   durationSeconds       Int?
   releaseDate           DateTime?
-  downloadPolicy        DownloadPolicy @default(NONE)
-  streamingUrl          String?        @db.Text
+  status                TrackStatus        @default(DRAFT)
+  accessLevel           ContentAccessLevel @default(RESTRICTED)
+  allowLocalPlayback    Boolean            @default(false)
+  allowDownload         Boolean            @default(false)
+  audioAssetId          String?
+  audioAsset            MediaAsset?        @relation("TrackAudio", fields: [audioAssetId], references: [id], onDelete: SetNull)
   previewAudioAssetId   String?
-  previewAudioAsset     MediaAsset?    @relation("TrackPreview", fields: [previewAudioAssetId], references: [id], onDelete: SetNull)
+  previewAudioAsset     MediaAsset?        @relation("TrackPreview", fields: [previewAudioAssetId], references: [id], onDelete: SetNull)
   publicDownloadAssetId String?
-  publicDownloadAsset   MediaAsset?    @relation("TrackPublicDownload", fields: [publicDownloadAssetId], references: [id], onDelete: SetNull)
-  createdAt             DateTime       @default(now())
-  updatedAt             DateTime       @updatedAt
+  publicDownloadAsset   MediaAsset?        @relation("TrackPublicDownload", fields: [publicDownloadAssetId], references: [id], onDelete: SetNull)
+  coverAssetId          String?
+  coverAsset            MediaAsset?        @relation("TrackCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
 
+  recordings       Recording[]
+  publications     ExternalPublication[]
+  contributors     TrackContributor[]
   djExclusiveItems DjExclusiveAsset[]
 
-  @@index([releaseId, sortOrder])
-  @@index([projectId])
+  @@index([projectId, trackType, status])
+  @@index([parentTrackId, sortOrder])
+  @@index([workId])
+  @@index([versionTypeId])
+  @@index([accessLevel, status])
+  @@index([title])
+}
+
+model TrackContributor {
+  id        String          @id @default(cuid())
+  trackId   String
+  track     Track           @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  artistId  String
+  artist    Artist          @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  role      ContributorRole @default(FEATURED_ARTIST)
+  roleLabel String?
+  sortOrder Int             @default(0)
+  createdAt DateTime        @default(now())
+
+  @@unique([trackId, artistId, role])
+  @@index([artistId])
+}
+
+model Recording {
+  id              String          @id @default(cuid())
+  trackId         String
+  track           Track           @relation(fields: [trackId], references: [id], onDelete: Restrict)
+  workId          String?
+  work            MusicalWork?    @relation(fields: [workId], references: [id], onDelete: SetNull)
+  title           String
+  isrc            String?         @unique
+  durationSeconds Int?
+  recordedAt      DateTime?
+  audioAssetId    String?
+  audioAsset      MediaAsset?     @relation("RecordingAudio", fields: [audioAssetId], references: [id], onDelete: SetNull)
+  status          RecordingStatus @default(DRAFT)
+  notes           String?         @db.Text
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  releaseLinks ReleaseRecording[]
+  publications ExternalPublication[]
+
+  @@index([trackId])
+  @@index([workId])
+  @@index([status])
+}
+
+model ReleaseRecording {
+  id          String    @id @default(cuid())
+  releaseId   String
+  release     Release   @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  recordingId String
+  recording   Recording @relation(fields: [recordingId], references: [id], onDelete: Restrict)
+  discNumber  Int       @default(1)
+  trackNumber Int       @default(1)
+  createdAt   DateTime  @default(now())
+
+  @@unique([releaseId, recordingId])
+  @@unique([releaseId, discNumber, trackNumber])
+  @@index([recordingId])
+}
+
+model ExternalPlatform {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String   @unique
+  category  String?
+  baseUrl   String?  @db.Text
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  publications ExternalPublication[]
+
+  @@index([isActive, sortOrder])
+}
+
+model ExternalPublication {
+  id              String            @id @default(cuid())
+  trackId         String
+  track           Track             @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  recordingId     String?
+  recording       Recording?        @relation(fields: [recordingId], references: [id], onDelete: SetNull)
+  releaseId       String?
+  release         Release?          @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  platformId      String
+  platform        ExternalPlatform  @relation(fields: [platformId], references: [id], onDelete: Restrict)
+  distributorName String?
+  publicationType PublicationType   @default(STREAMING)
+  externalUrl     String?           @db.Text
+  externalId      String?
+  publishedAt     DateTime?
+  status          PublicationStatus @default(DRAFT)
+  notes           String?           @db.Text
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([trackId, status])
+  @@index([trackId, platformId])
+  @@index([platformId, status])
+  @@index([recordingId])
+  @@index([releaseId])
 }
 
 // -----------------------------------------------------------------------------
@@ -353,8 +588,11 @@ model MediaAsset {
   collectiveHeroRefs CollectiveSettings[] @relation("CollectiveHeroImage")
   projectAssetRefs   ProjectAsset[]
   releaseCoverRefs   Release[]            @relation("ReleaseCover")
+  trackAudioRefs     Track[]              @relation("TrackAudio")
   trackPreviewRefs   Track[]              @relation("TrackPreview")
   trackDownloadRefs  Track[]              @relation("TrackPublicDownload")
+  trackCoverRefs     Track[]              @relation("TrackCover")
+  recordingAudioRefs Recording[]          @relation("RecordingAudio")
   djExclusiveRefs    DjExclusiveAsset[]
 
   @@index([category, djSubcategory])

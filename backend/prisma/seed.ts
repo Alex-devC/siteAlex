@@ -11,7 +11,12 @@
  */
 import {PrismaClient} from '@prisma/client';
 import {getEnv} from '../src/config/env.js';
-import {SEED_COLLECTIVE, SEED_PROJECTS} from '../src/db/seedData.js';
+import {
+  SEED_COLLECTIVE,
+  SEED_EXTERNAL_PLATFORMS,
+  SEED_PROJECTS,
+  SEED_VERSION_TYPES,
+} from '../src/db/seedData.js';
 import {LocalStorageProvider} from '../src/storage/LocalStorageProvider.js';
 
 const prisma = new PrismaClient();
@@ -26,6 +31,34 @@ async function main(): Promise<void> {
   let missingAssets = 0;
 
   console.log('[Seed] Populando configurações do coletivo...');
+
+  for (const vt of SEED_VERSION_TYPES) {
+    await prisma.versionType.upsert({
+      where: {slug: vt.slug},
+      update: {name: vt.name, description: vt.description, sortOrder: vt.sortOrder},
+      create: {
+        slug: vt.slug,
+        name: vt.name,
+        description: vt.description,
+        sortOrder: vt.sortOrder,
+        isActive: true,
+      },
+    });
+  }
+
+  for (const pl of SEED_EXTERNAL_PLATFORMS) {
+    await prisma.externalPlatform.upsert({
+      where: {slug: pl.slug},
+      update: {name: pl.name, category: pl.category, sortOrder: pl.sortOrder},
+      create: {
+        slug: pl.slug,
+        name: pl.name,
+        category: pl.category,
+        sortOrder: pl.sortOrder,
+        isActive: true,
+      },
+    });
+  }
 
   let heroImageId: string | null = null;
   const heroFile = await storage.getFileInfo(SEED_COLLECTIVE.heroImageRelativePath);

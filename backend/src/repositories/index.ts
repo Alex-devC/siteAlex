@@ -1,3 +1,4 @@
+import {deriveLegacyDownloadPolicy} from '../catalog/catalog.types.js';
 import {getEnv} from '../config/env.js';
 import {getPrismaClient} from '../db/prisma.js';
 import {SEED_COLLECTIVE, SEED_PROJECTS, type ThemeTokens} from '../db/seedData.js';
@@ -132,9 +133,24 @@ export class PrismaPublicRepository implements PublicDataRepository {
           where: {status: {in: ['RELEASED', 'UPCOMING']}},
           include: {
             coverAsset: true,
-            tracks: {
-              orderBy: {sortOrder: 'asc'},
-              include: {previewAudioAsset: true, publicDownloadAsset: true},
+            releaseRecordings: {
+              orderBy: [{discNumber: 'asc'}, {trackNumber: 'asc'}],
+              include: {
+                recording: {
+                  include: {
+                    track: {
+                      include: {
+                        previewAudioAsset: true,
+                        publicDownloadAsset: true,
+                        publications: {
+                          where: {status: 'PUBLISHED'},
+                          orderBy: {createdAt: 'asc'},
+                        },
+                      },
+                    },
+                  },
+                },
+              },
             },
           },
           orderBy: {releaseDate: 'desc'},
@@ -147,9 +163,14 @@ export class PrismaPublicRepository implements PublicDataRepository {
     }
 
     const featured = row.releases.find((r) => r.status === 'RELEASED' && r.isFeatured) ?? null;
+    const featuredTrack = featured?.releaseRecordings[0]?.recording.track ?? null;
     const releasedTracks = row.releases
       .filter((r) => r.status === 'RELEASED')
-      .flatMap((r) => r.tracks);
+      .flatMap((r) =>
+        r.releaseRecordings
+          .map((rr) => rr.recording.track)
+          .filter((t) => t.status === 'PUBLISHED' && t.accessLevel === 'PUBLIC')
+      );
     const upcoming = row.showUpcomingSection
       ? row.releases
           .filter((r) => r.status === 'UPCOMING')
@@ -231,18 +252,24 @@ export class PrismaPublicRepository implements PublicDataRepository {
             id: featured.id,
             title: featured.title,
             releaseType: featured.releaseType,
-            versionLabel: featured.tracks[0]?.versionLabel ?? null,
+            versionLabel: featuredTrack?.versionLabel ?? null,
             releaseDate: featured.releaseDate ? featured.releaseDate.toISOString() : null,
             coverUrl: featured.coverAsset
               ? resolvePublicMediaUrl(featured.coverAsset.relativePath, featured.coverAsset.visibility)
               : null,
-            previewAudioUrl: featured.tracks[0]?.previewAudioAsset
-              ? resolvePublicMediaUrl(
-                  featured.tracks[0].previewAudioAsset.relativePath,
-                  featured.tracks[0].previewAudioAsset.visibility
-                )
-              : null,
-            downloadPolicy: featured.tracks[0]?.downloadPolicy ?? 'NONE',
+            previewAudioUrl:
+              featuredTrack &&
+              featuredTrack.allowLocalPlayback &&
+              featuredTrack.accessLevel === 'PUBLIC' &&
+              featuredTrack.previewAudioAsset
+                ? resolvePublicMediaUrl(
+                    featuredTrack.previewAudioAsset.relativePath,
+                    featuredTrack.previewAudioAsset.visibility
+                  )
+                : null,
+            downloadPolicy: featuredTrack
+              ? deriveLegacyDownloadPolicy(featuredTrack.accessLevel, featuredTrack.allowDownload)
+              : 'NONE',
           }
         : null,
       tracks: releasedTracks.map((t) => ({
@@ -252,18 +279,19 @@ export class PrismaPublicRepository implements PublicDataRepository {
         versionLabel: t.versionLabel,
         releaseDate: t.releaseDate ? t.releaseDate.toISOString() : null,
         durationSeconds: t.durationSeconds,
-        downloadPolicy: t.downloadPolicy,
-        previewAudioUrl: t.previewAudioAsset
-          ? resolvePublicMediaUrl(
-              t.previewAudioAsset.relativePath,
-              t.previewAudioAsset.visibility
-            )
-          : null,
+        downloadPolicy: deriveLegacyDownloadPolicy(t.accessLevel, t.allowDownload),
+        previewAudioUrl:
+          t.allowLocalPlayback && t.previewAudioAsset
+            ? resolvePublicMediaUrl(
+                t.previewAudioAsset.relativePath,
+                t.previewAudioAsset.visibility
+              )
+            : null,
         publicDownloadUrl:
-          t.downloadPolicy === 'PUBLIC' && t.publicDownloadAsset
+          t.allowDownload && t.accessLevel === 'PUBLIC' && t.publicDownloadAsset
             ? `/api/v1/tracks/${encodeURIComponent(t.id)}/download`
             : null,
-        streamingUrl: t.streamingUrl,
+        streamingUrl: t.publications.find((p) => Boolean(p.externalUrl))?.externalUrl ?? null,
       })),
       upcomingReleases: upcoming,
     };

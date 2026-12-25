@@ -38,7 +38,18 @@ npx prisma generate --schema=backend/prisma/schema.mysql.prisma
 
 - `CollectiveSettings` — textos e mídia do portal principal.
 - `Project`, `ProjectTheme`, `ProjectSonicPillar`, `ProjectAsset`, `ProjectStreamingLink` — páginas dinâmicas de projetos com temas independentes.
-- `Release`, `Track` — lançamentos, múltiplas versões de gravação e políticas de download (`NONE`, `PUBLIC`, `DJ_NETWORK`).
+- **Catálogo musical (Etapa 2.1 — veja [`docs/CATALOG_MODEL.md`](./CATALOG_MODEL.md)):**
+  - `MusicalWork`, `Artist`, `MusicalWorkContributor`, `TrackContributor` — composições (ISWC opcional) e colaborações.
+  - `VersionType` — tipos de versão extensíveis (não é enum fechado).
+  - `Track` — música principal (`PRIMARY`) e versões derivadas (`DERIVED`, `parentTrackId` obrigatório com `ON DELETE RESTRICT`), com permissões independentes (`accessLevel`, `allowLocalPlayback`, `allowDownload`).
+  - `Recording` — gravações/fonogramas com `isrc` opcional e único (sem geração nem herança automática).
+  - `Release`, `ReleaseRecording` — lançamentos vinculados N:N a gravações.
+  - `ExternalPlatform`, `ExternalPublication` — plataformas extensíveis e links de distribuição por música/versão.
 - `MediaAsset` — biblioteca de mídia preservando `originalName` e `storedFileName` separadamente.
 - `DjExclusiveAsset` — catálogo exclusivo da DJ Network vinculado à biblioteca de mídia.
 - `User`, `UserSession`, `DjAccessRequest`, `DjInvitationToken`, `AuditLog` — autenticação própria por sessão HttpOnly, fluxo de convite com expiração e trilha de auditoria.
+
+## Migrações Baseline
+
+- PostgreSQL: `backend/prisma/migrations/20261225000000_init_catalog/migration.sql` (inclui `CHECK` constraints e trigger `validate_track_hierarchy`).
+- MySQL 8.0+: `backend/prisma/migrations-mysql/20261225000000_init_catalog/migration.sql` (triggers opcionais em `triggers.optional.sql`).
