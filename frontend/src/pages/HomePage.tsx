@@ -134,13 +134,13 @@ function ProjectCard({
         <div className="p-8 flex-1 flex flex-col justify-between gap-6">
           <div className="flex flex-col gap-4">
             {logo ? (
-              <div className="h-12 flex items-center">
+              <div className="h-12 px-3 py-1.5 bg-orvixi-sand-light border border-orvixi-sand-border inline-flex items-center self-start">
                 <ResilientMedia
                   src={logo.url}
                   alt={logo.altText}
                   className="max-h-full w-auto object-contain object-left"
-                  fallbackBg="#0c291b"
-                  fallbackTextColor="#f4efe2"
+                  fallbackBg="#f6efe0"
+                  fallbackTextColor="#0b2418"
                   fallbackLabel={project.name}
                 />
               </div>
@@ -206,11 +206,11 @@ function ProjectCard({
           </div>
 
           <div className="md:col-span-5 flex flex-col items-center justify-center">
-            <div className="w-full aspect-square max-w-[260px] rounded-2xl border-2 border-luninho-card-ink bg-white overflow-hidden p-4 flex items-center justify-center">
+            <div className="w-full aspect-[16/10] rounded-2xl border-2 border-luninho-card-ink bg-luninho-card-bg overflow-hidden flex items-center justify-center">
               <ResilientMedia
                 src={cover?.url}
                 alt={cover?.altText ?? project.name}
-                className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 fallbackBg="#fff8e2"
                 fallbackTextColor="#18202c"
                 fallbackLabel={project.name}
