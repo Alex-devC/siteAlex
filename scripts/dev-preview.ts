@@ -36,10 +36,35 @@ async function startPreview(): Promise<void> {
     configFile: path.resolve(process.cwd(), 'frontend/vite.config.ts'),
     server: {
       middlewareMode: true,
-      hmr: process.env.DISABLE_HMR !== 'true',
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // No preview integrado (porta única 3000 atrás de proxy HTTPS), desativa o WebSocket HMR
+      // para evitar erro de conexão em @vite/client (porta 24678 inacessível no cliente).
+      hmr: false,
+      ws: false,
+      watch: null,
     },
     appType: 'spa',
+  });
+
+  // No preview integrado (HMR desativado), o Vite 8 ainda injeta /@vite/client com tentativa
+  // de WebSocket para a porta 24678. Suprime apenas o connect() HMR preservando updateStyle,
+  // removeStyle, injectQuery, createHotContext e ErrorOverlay intactos.
+  app.get('/@vite/client', async (_req, res, next) => {
+    try {
+      const transformed = await vite.transformRequest('/@vite/client');
+      if (!transformed?.code) {
+        next();
+        return;
+      }
+      const patched = transformed.code.replace(
+        'transport.connect(createHMRHandler(handleMessage));',
+        '/* HMR WebSocket desativado no preview integrado */'
+      );
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(patched);
+    } catch (error) {
+      next(error);
+    }
   });
 
   app.use(vite.middlewares);
