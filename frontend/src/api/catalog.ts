@@ -1,14 +1,18 @@
 import {clientEnv} from '../config/env';
 import type {
   CatalogProjectSummaryDTO,
+  CreateRecordingPayload,
   CreateTrackPayload,
   ExternalPlatformDTO,
   ExternalPublicationDTO,
+  RecordingAudioMetaDTO,
   RecordingDTO,
   ReleaseDTO,
   TrackDTO,
   TrackFilterParams,
+  UpdateRecordingPayload,
   UpdateTrackPayload,
+  UploadLimitsDTO,
   VersionTypeDTO,
 } from '../types/catalog';
 import {ApiClientError} from './client';
@@ -145,6 +149,138 @@ export function deleteCatalogTrack(id: string): Promise<void> {
 
 export function fetchCatalogRecordings(): Promise<RecordingDTO[]> {
   return catalogRequest<RecordingDTO[]>('/recordings');
+}
+
+export function createCatalogRecording(payload: CreateRecordingPayload): Promise<RecordingDTO> {
+  return catalogRequest<RecordingDTO>('/recordings', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateCatalogRecording(
+  id: string,
+  payload: UpdateRecordingPayload
+): Promise<RecordingDTO> {
+  return catalogRequest<RecordingDTO>(`/recordings/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteCatalogRecording(id: string): Promise<void> {
+  return catalogRequest<void>(`/recordings/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function fetchUploadLimits(): Promise<UploadLimitsDTO> {
+  return catalogRequest<UploadLimitsDTO>('/upload-limits');
+}
+
+export function fetchRecordingAudioMeta(
+  recordingId: string
+): Promise<RecordingAudioMetaDTO | null> {
+  return catalogRequest<RecordingAudioMetaDTO | null>(
+    `/recordings/${encodeURIComponent(recordingId)}/audio/meta`
+  );
+}
+
+export function getRecordingAudioStreamUrl(recordingId: string, cacheBust?: string): string {
+  const base = `${clientEnv.apiBaseUrl}/catalog/recordings/${encodeURIComponent(recordingId)}/audio`;
+  return cacheBust ? `${base}?v=${encodeURIComponent(cacheBust)}` : base;
+}
+
+export function deleteRecordingAudio(recordingId: string): Promise<void> {
+  return catalogRequest<void>(`/recordings/${encodeURIComponent(recordingId)}/audio`, {
+    method: 'DELETE',
+  });
+}
+
+export function uploadRecordingAudio(
+  recordingId: string,
+  file: File,
+  options: {
+    overwrite?: boolean;
+    onProgress?: (percent: number) => void;
+    signal?: AbortSignal;
+  } = {}
+): Promise<{recording: RecordingDTO; audioAsset: RecordingAudioMetaDTO}> {
+  const url = `${clientEnv.apiBaseUrl}/catalog/recordings/${encodeURIComponent(recordingId)}/audio`;
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
+    if (options.overwrite) {
+      xhr.setRequestHeader('X-Overwrite', 'true');
+    }
+
+    const onAbort = () => {
+      xhr.abort();
+      reject(new ApiClientError(0, 'UPLOAD_ABORTED', 'Envio cancelado pelo usuário.'));
+    };
+
+    if (options.signal) {
+      if (options.signal.aborted) {
+        onAbort();
+        return;
+      }
+      options.signal.addEventListener('abort', onAbort, {once: true});
+    }
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && options.onProgress) {
+        const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
+        options.onProgress(percent);
+      }
+    };
+
+    xhr.onerror = () => {
+      options.signal?.removeEventListener('abort', onAbort);
+      reject(
+        new ApiClientError(
+          0,
+          'NETWORK_ERROR',
+          'Falha de rede durante o envio do arquivo de áudio. Tente novamente.'
+        )
+      );
+    };
+
+    xhr.onload = () => {
+      options.signal?.removeEventListener('abort', onAbort);
+      let parsedBody: {
+        data?: {recording: RecordingDTO; audioAsset: RecordingAudioMetaDTO};
+        error?: {code?: string; message?: string; details?: unknown};
+      } | null = null;
+
+      try {
+        parsedBody = JSON.parse(xhr.responseText);
+      } catch {
+        parsedBody = null;
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300 && parsedBody?.data) {
+        options.onProgress?.(100);
+        resolve(parsedBody.data);
+        return;
+      }
+
+      reject(
+        new ApiClientError(
+          xhr.status,
+          parsedBody?.error?.code ?? 'UPLOAD_FAILED',
+          parsedBody?.error?.message ?? 'Não foi possível enviar o arquivo de áudio.',
+          parsedBody?.error?.details
+        )
+      );
+    };
+
+    xhr.send(file);
+  });
 }
 
 export function fetchCatalogReleases(): Promise<ReleaseDTO[]> {

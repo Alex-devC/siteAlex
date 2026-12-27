@@ -39,9 +39,9 @@ export const ALLOWED_EXTENSIONS_BY_CATEGORY: Record<StorageCategory, readonly st
   fotos: ['.jpg', '.jpeg', '.png', '.webp', '.avif'],
   musicas: ['.mp3', '.wav', '.flac', '.m4a', '.ogg'],
   previews: ['.mp3', '.m4a', '.ogg', '.wav'],
-  'dj-network': ['.mp3', '.wav', '.flac', '.zip', '.rar', '.7z', '.pdf', '.png', '.jpg'],
+  'dj-network': ['.mp3', '.wav', '.flac', '.m4a', '.ogg', '.zip', '.rar', '.7z', '.pdf', '.png', '.jpg'],
   documentos: ['.pdf', '.txt', '.md', '.doc', '.docx', '.csv'],
-  outros: ['.zip', '.pdf', '.jpg', '.jpeg', '.png', '.webp', '.mp3', '.wav'],
+  outros: ['.zip', '.pdf', '.jpg', '.jpeg', '.png', '.webp', '.mp3', '.wav', '.flac', '.m4a', '.ogg'],
 };
 
 const MIME_BY_EXTENSION: Record<string, string> = {

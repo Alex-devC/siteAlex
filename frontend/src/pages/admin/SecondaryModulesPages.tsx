@@ -157,7 +157,7 @@ export function AdminRecordingsPage({
       onNavigate={onNavigate}
     >
       <div className="flex flex-col gap-5">
-        <ModuleNotice text="Módulo em consulta nesta etapa. O formulário completo de cadastro e edição de gravações e ISRC será implementado na próxima etapa." />
+        <ModuleNotice text="Para cadastrar, editar, informar ISRC ou enviar o arquivo de áudio de uma gravação (fonograma), abra a música ou versão correspondente e utilize a seção 05 · Gravações e ISRC." />
         {errorMsg && (
           <div className="border border-signal bg-signal/10 px-4 py-3 text-sm text-light-ink">
             {errorMsg}
@@ -186,7 +186,7 @@ export function AdminRecordingsPage({
                   onClick={() => onNavigate(`/config/catalogo/${rec.trackId}`)}
                   className="font-mono text-[11px] uppercase tracking-widest text-signal hover:underline cursor-pointer"
                 >
-                  Ver música
+                  Gerenciar gravação
                 </button>
               </div>
             ))}

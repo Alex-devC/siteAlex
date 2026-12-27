@@ -18,6 +18,7 @@ export function createApp(env: AppEnv = getEnv(), options: CreateAppOptions = {}
   const app = express();
 
   app.disable('x-powered-by');
+  app.locals.env = env;
   applySecurityMiddlewares(app, env);
 
   app.use(express.json({limit: '2mb'}));

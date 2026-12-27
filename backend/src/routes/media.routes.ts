@@ -1,7 +1,9 @@
 import {Router} from 'express';
 import {pipeline} from 'node:stream/promises';
+import {getCatalogService} from '../catalog/index.js';
 import {getEnv} from '../config/env.js';
 import {getPrismaClient} from '../db/prisma.js';
+import {getMediaAssetByRelativePath} from '../media/mediaAssetRegistry.js';
 import {AppError} from '../middlewares/errorHandler.js';
 import {getStorageProvider} from '../storage/index.js';
 import {
@@ -57,7 +59,7 @@ mediaRouter.get('/media/public/*', async (req, res, next) => {
       const prisma = getPrismaClient();
       const record = await prisma.mediaAsset.findUnique({
         where: {relativePath: normalized},
-        select: {visibility: true, originalName: true},
+        select: {id: true, visibility: true, originalName: true},
       });
       if (!record || record.visibility !== 'PUBLIC') {
         throw new AppError('Mídia não encontrada ou não autorizada para acesso público.', {
@@ -65,7 +67,63 @@ mediaRouter.get('/media/public/*', async (req, res, next) => {
           code: record ? 'FORBIDDEN_MEDIA_VISIBILITY' : 'FILE_NOT_FOUND',
         });
       }
+      // Se o arquivo estiver vinculado a alguma gravação, reforça visibilidade da música/versão atual
+      const linkedRecordings = await prisma.recording.findMany({
+        where: {audioAssetId: record.id},
+        select: {track: {select: {status: true, accessLevel: true, allowLocalPlayback: true}}},
+      });
+      if (
+        linkedRecordings.length > 0 &&
+        !linkedRecordings.some(
+          (r) =>
+            r.track.status === 'PUBLISHED' &&
+            r.track.accessLevel === 'PUBLIC' &&
+            r.track.allowLocalPlayback
+        )
+      ) {
+        throw new AppError('Acesso negado: áudio restrito pelas permissões atuais da faixa.', {
+          statusCode: 403,
+          code: 'FORBIDDEN_MEDIA_VISIBILITY',
+        });
+      }
       originalName = record.originalName;
+    } else {
+      // Em modo desenvolvimento sem banco, consulta o registro em memória para impedir
+      // exposição de arquivos enviados como PRIVATE_DJ ou ADMIN_ONLY (ou vinculados a faixa restrita).
+      const memRecord = await getMediaAssetByRelativePath(normalized);
+      if (memRecord) {
+        if (memRecord.visibility !== 'PUBLIC') {
+          throw new AppError('Mídia não autorizada para acesso público.', {
+            statusCode: 403,
+            code: 'FORBIDDEN_MEDIA_VISIBILITY',
+          });
+        }
+        const catalogService = getCatalogService();
+        const recordings = await catalogService.listRecordings();
+        const linked = recordings.filter((rec) => rec.audioAssetId === memRecord.id);
+        if (linked.length > 0) {
+          let allowed = false;
+          for (const rec of linked) {
+            const track = await catalogService.getTrackById(rec.trackId, false).catch(() => null);
+            if (
+              track &&
+              track.status === 'PUBLISHED' &&
+              track.accessLevel === 'PUBLIC' &&
+              track.allowLocalPlayback
+            ) {
+              allowed = true;
+              break;
+            }
+          }
+          if (!allowed) {
+            throw new AppError('Acesso negado: áudio restrito pelas permissões atuais da faixa.', {
+              statusCode: 403,
+              code: 'FORBIDDEN_MEDIA_VISIBILITY',
+            });
+          }
+        }
+        originalName = memRecord.originalName;
+      }
     }
 
     const storage = getStorageProvider();

@@ -206,3 +206,47 @@ export interface UpdateTrackPayload {
   allowLocalPlayback?: boolean;
   allowDownload?: boolean;
 }
+
+export interface CreateRecordingPayload {
+  trackId: string;
+  workId?: string | null;
+  title: string;
+  isrc?: string | null;
+  durationSeconds?: number | null;
+  recordedAt?: string | null;
+  status: RecordingStatus;
+  notes?: string | null;
+}
+
+export interface UpdateRecordingPayload {
+  trackId?: string;
+  workId?: string | null;
+  title?: string;
+  isrc?: string | null;
+  durationSeconds?: number | null;
+  recordedAt?: string | null;
+  status?: RecordingStatus;
+  notes?: string | null;
+}
+
+export interface RecordingAudioMetaDTO {
+  id: string;
+  originalName: string;
+  storedFileName: string;
+  category: string;
+  djSubcategory: string | null;
+  projectId: string | null;
+  relativePath: string;
+  extension: string;
+  mimeType: string;
+  sizeBytes: number;
+  visibility: 'PUBLIC' | 'PRIVATE_DJ' | 'ADMIN_ONLY';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UploadLimitsDTO {
+  maxUploadSizeMb: number;
+  maxUploadSizeBytes: number;
+  allowedAudioExtensions: string[];
+}

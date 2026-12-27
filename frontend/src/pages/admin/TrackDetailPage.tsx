@@ -3,7 +3,6 @@ import {
   Archive,
   ArrowLeft,
   CornerDownRight,
-  Disc3,
   ExternalLink,
   FolderKanban,
   Globe,
@@ -25,6 +24,7 @@ import {
 } from '../../components/admin/AdminBadges';
 import {AdminShell} from '../../components/admin/AdminShell';
 import {ConfirmModal} from '../../components/admin/ConfirmModal';
+import {RecordingsSection} from '../../components/admin/RecordingsSection';
 import type {TrackDTO} from '../../types/catalog';
 
 function formatDuration(seconds: number | null): string {
@@ -405,38 +405,13 @@ export function TrackDetailPage({
               </section>
 
               {/* 5. Gravações e ISRC */}
-              <section className="border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-2 border-b border-graphite-border pb-3">
-                  <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-signal inline-flex items-center gap-2">
-                    <Disc3 className="w-3.5 h-3.5" />
-                    05 · Gravações e ISRC
-                  </h2>
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
-                    Sem herança automática
-                  </span>
-                </div>
-                {track.recordings.length === 0 ? (
-                  <p className="font-body text-sm text-light-ink-muted">
-                    Nenhuma gravação (fonograma) cadastrada para esta música/versão.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-graphite-border border border-graphite-border bg-graphite">
-                    {track.recordings.map((rec) => (
-                      <div key={rec.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                          <p className="font-body text-sm font-semibold text-light-ink">{rec.title}</p>
-                          <p className="font-mono text-[11px] text-light-ink-muted">
-                            ISRC: {rec.isrc ?? 'Não informado'} · Status: {rec.status}
-                          </p>
-                        </div>
-                        <span className="font-mono text-xs text-light-ink-muted">
-                          {formatDuration(rec.durationSeconds)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
+              <RecordingsSection
+                track={track}
+                onTrackUpdated={async (msg) => {
+                  setSuccessMsg(msg);
+                  await loadTrack();
+                }}
+              />
 
               {/* 6. Lançamentos */}
               <section className="border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-3">
@@ -590,7 +565,8 @@ export function TrackDetailPage({
                   </div>
                 </dl>
                 <p className="font-body text-[11px] text-light-ink-muted pt-2 border-t border-graphite-border">
-                  Upload definitivo de arquivos de áudio será implementado em etapa futura.
+                  Os arquivos de áudio dos fonogramas são enviados diretamente na seção{' '}
+                  <strong className="text-light-ink">05 · Gravações e ISRC</strong>.
                 </p>
               </section>
             </div>

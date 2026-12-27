@@ -134,7 +134,7 @@ export function loadEnv(raw: NodeJS.ProcessEnv = process.env): AppEnv {
   }
 
   const allowedOrigins = parsed.data.FRONTEND_ORIGIN.split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter((origin) => origin.length > 0);
 
   return {

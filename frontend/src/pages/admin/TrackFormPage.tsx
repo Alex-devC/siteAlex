@@ -600,6 +600,13 @@ export function TrackFormPage({
             </div>
           </div>
 
+          <div className="border border-graphite-border bg-graphite px-4 py-3 text-xs font-body text-light-ink-muted leading-relaxed">
+            <strong className="text-light-ink">ISRC e arquivo de áudio:</strong> após salvar esta
+            música ou versão, abra os detalhes dela para cadastrar as{' '}
+            <strong className="text-light-ink">Gravações (fonogramas)</strong>, informar o ISRC
+            (se houver) e enviar o arquivo de áudio correspondente.
+          </div>
+
           <div className="pt-4 border-t border-graphite-border flex flex-wrap items-center justify-end gap-3">
             <button
               type="button"

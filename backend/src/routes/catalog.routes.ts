@@ -11,6 +11,8 @@
  *   - Em produção (NODE_ENV=production), permanecem bloqueadas (fail-closed, 403)
  *     até que o middleware de sessão/RBAC administrativo seja ativado.
  */
+import fs from 'node:fs';
+import {pipeline} from 'node:stream/promises';
 import {Router, type NextFunction, type Request, type Response} from 'express';
 import {
   addContributorSchema,
@@ -40,7 +42,28 @@ import {
 } from '../catalog/catalog.schemas.js';
 import {getCatalogService} from '../catalog/index.js';
 import {getEnv} from '../config/env.js';
+import {
+  ALLOWED_AUDIO_EXTENSIONS,
+  AUDIO_MIME_BY_EXTENSION,
+  createValidatedAudioReadable,
+  getAudioExtension,
+  parseByteRangeHeader,
+} from '../media/audioValidation.js';
+import {
+  deleteMediaAssetMetadata,
+  getMediaAssetById,
+  upsertMediaAssetMetadata,
+} from '../media/mediaAssetRegistry.js';
 import {AppError} from '../middlewares/errorHandler.js';
+import {getStorageProvider} from '../storage/index.js';
+import {
+  assertContainedRealPath,
+  buildContentDisposition,
+  resolveSafeStoragePath,
+  sanitizeStorageFileName,
+  type MediaVisibility,
+  type StorageDestination,
+} from '../storage/storagePaths.js';
 
 export const catalogRouter = Router();
 
@@ -52,8 +75,12 @@ function queryBoolean(value: unknown): boolean {
   return value === 'true' || value === '1';
 }
 
-function requireNonProductionUntilAuthStage(_req: Request, _res: Response, next: NextFunction): void {
-  if (getEnv().NODE_ENV === 'production') {
+function getRequestEnv(req: Request) {
+  return (req.app.locals?.env as ReturnType<typeof getEnv> | undefined) ?? getEnv();
+}
+
+function requireNonProductionUntilAuthStage(req: Request, _res: Response, next: NextFunction): void {
+  if (getRequestEnv(req).NODE_ENV === 'production') {
     next(
       new AppError(
         'Rotas administrativas do catálogo estão desabilitadas em produção até a ativação da autenticação/RBAC.',
@@ -78,6 +105,91 @@ catalogRouter.get('/catalog/public/tracks', async (req, res, next) => {
   }
 });
 
+async function streamAudioWithRange(
+  req: Request,
+  res: Response,
+  asset: {relativePath: string; originalName: string; mimeType: string}
+): Promise<void> {
+  const storageRoot = getEnv().storageRootAbsolute;
+  const absolutePath = resolveSafeStoragePath(storageRoot, asset.relativePath);
+  const realPath = await assertContainedRealPath(storageRoot, absolutePath);
+  const stats = await fs.promises.stat(realPath);
+  if (!stats.isFile() || stats.size <= 0) {
+    throw new AppError('Arquivo de áudio não encontrado no armazenamento.', {
+      statusCode: 404,
+      code: 'FILE_NOT_FOUND',
+    });
+  }
+
+  const parsedRange = parseByteRangeHeader(req.headers.range, stats.size);
+  res.setHeader('Content-Type', asset.mimeType);
+  res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader('Content-Disposition', buildContentDisposition(asset.originalName, 'inline'));
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'private, no-store');
+
+  if (parsedRange === 'invalid') {
+    res.setHeader('Content-Range', `bytes */${stats.size}`);
+    res.status(416).end();
+    return;
+  }
+
+  if (parsedRange) {
+    const chunkSize = parsedRange.end - parsedRange.start + 1;
+    res.status(206);
+    res.setHeader('Content-Range', `bytes ${parsedRange.start}-${parsedRange.end}/${stats.size}`);
+    res.setHeader('Content-Length', String(chunkSize));
+    await pipeline(
+      fs.createReadStream(realPath, {start: parsedRange.start, end: parsedRange.end}),
+      res
+    );
+    return;
+  }
+
+  res.status(200);
+  res.setHeader('Content-Length', String(stats.size));
+  await pipeline(fs.createReadStream(realPath), res);
+}
+
+function resolveRecordingAudioDestination(track: {
+  accessLevel: 'PUBLIC' | 'DJ_ONLY' | 'RESTRICTED';
+  allowLocalPlayback: boolean;
+  project: {slug: string} | null;
+}): {destination: StorageDestination; visibility: MediaVisibility; djSubcategory?: 'promocionais'} {
+  if (track.accessLevel === 'PUBLIC' && track.allowLocalPlayback && track.project?.slug) {
+    return {
+      destination: {category: 'musicas', projectSlug: track.project.slug},
+      visibility: 'PUBLIC',
+    };
+  }
+  if (track.accessLevel === 'DJ_ONLY') {
+    return {
+      destination: {category: 'dj-network', djSubcategory: 'promocionais'},
+      visibility: 'PRIVATE_DJ',
+      djSubcategory: 'promocionais',
+    };
+  }
+  return {
+    destination: {category: 'outros'},
+    visibility: 'ADMIN_ONLY',
+  };
+}
+
+async function cleanupOrphanAudioAsset(assetId: string, ignoredRecordingId: string): Promise<void> {
+  const recordings = await getCatalogService().listRecordings();
+  const stillReferenced = recordings.some(
+    (rec) => rec.id !== ignoredRecordingId && rec.audioAssetId === assetId
+  );
+  if (stillReferenced) return;
+
+  const removed = await deleteMediaAssetMetadata(assetId);
+  if (removed) {
+    await getStorageProvider()
+      .delete(removed.relativePath)
+      .catch(() => undefined);
+  }
+}
+
 catalogRouter.get('/catalog/public/tracks/:id', async (req, res, next) => {
   try {
     const data = await getCatalogService().getPublicTrackById(req.params.id);
@@ -87,9 +199,57 @@ catalogRouter.get('/catalog/public/tracks/:id', async (req, res, next) => {
   }
 });
 
+// Streaming público controlado: somente PUBLISHED + PUBLIC + allowLocalPlayback === true.
+catalogRouter.get('/catalog/public/tracks/:id/audio', async (req, res, next) => {
+  try {
+    const track = await getCatalogService().getTrackById(req.params.id, false);
+    if (track.status !== 'PUBLISHED' || track.accessLevel !== 'PUBLIC') {
+      throw new AppError('Áudio não encontrado.', {
+        statusCode: 404,
+        code: 'TRACK_NOT_FOUND',
+      });
+    }
+    if (!track.allowLocalPlayback) {
+      throw new AppError('Reprodução local não autorizada para esta música/versão.', {
+        statusCode: 403,
+        code: 'PLAYBACK_FORBIDDEN',
+      });
+    }
+    const recordingWithAudio = track.recordings.find((r) => Boolean(r.audioAssetId));
+    if (!recordingWithAudio?.audioAssetId) {
+      throw new AppError('Nenhum áudio disponível para esta música/versão.', {
+        statusCode: 404,
+        code: 'AUDIO_NOT_FOUND',
+      });
+    }
+    const asset = await getMediaAssetById(recordingWithAudio.audioAssetId);
+    if (!asset || asset.visibility !== 'PUBLIC') {
+      throw new AppError('Áudio não autorizado para reprodução pública.', {
+        statusCode: 403,
+        code: 'PLAYBACK_FORBIDDEN',
+      });
+    }
+    await streamAudioWithRange(req, res, asset);
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Bloqueia rotas de gestão do catálogo em produção enquanto auth/RBAC não estiver conectado.
 const catalogAdmin = Router();
 catalogAdmin.use(requireNonProductionUntilAuthStage);
+
+// Limites reais de upload configurados no servidor (sem valores hardcoded no frontend)
+catalogAdmin.get('/upload-limits', (req, res) => {
+  const env = getRequestEnv(req);
+  res.status(200).json({
+    data: {
+      maxUploadSizeMb: env.MAX_UPLOAD_SIZE_MB,
+      maxUploadSizeBytes: env.MAX_UPLOAD_SIZE_MB * 1024 * 1024,
+      allowedAudioExtensions: [...ALLOWED_AUDIO_EXTENSIONS],
+    },
+  });
+});
 
 // --- Projetos (leitura dinâmica dos projetos existentes) ---
 catalogAdmin.get('/projects', async (_req, res, next) => {
@@ -451,7 +611,181 @@ catalogAdmin.patch('/recordings/:id', async (req, res, next) => {
 
 catalogAdmin.delete('/recordings/:id', async (req, res, next) => {
   try {
+    const existing = await getCatalogService().getRecordingById(req.params.id);
     await getCatalogService().deleteRecording(req.params.id);
+    if (existing.audioAssetId) {
+      await cleanupOrphanAudioAsset(existing.audioAssetId, existing.id);
+    }
+    res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+});
+
+// --- Áudio da Gravação (upload em stream, metadados, preview Range e remoção) ---
+catalogAdmin.get('/recordings/:id/audio/meta', async (req, res, next) => {
+  try {
+    const recording = await getCatalogService().getRecordingById(req.params.id);
+    const asset = recording.audioAssetId
+      ? await getMediaAssetById(recording.audioAssetId)
+      : null;
+    res.status(200).json({data: asset});
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.get('/recordings/:id/audio', async (req, res, next) => {
+  try {
+    const recording = await getCatalogService().getRecordingById(req.params.id);
+    if (!recording.audioAssetId) {
+      throw new AppError('Nenhum arquivo de áudio vinculado a esta gravação.', {
+        statusCode: 404,
+        code: 'AUDIO_NOT_FOUND',
+      });
+    }
+    const asset = await getMediaAssetById(recording.audioAssetId);
+    if (!asset) {
+      throw new AppError('Metadados do arquivo de áudio não encontrados.', {
+        statusCode: 404,
+        code: 'AUDIO_NOT_FOUND',
+      });
+    }
+    await streamAudioWithRange(req, res, asset);
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.post('/recordings/:id/audio', async (req, res, next) => {
+  try {
+    const recording = await getCatalogService().getRecordingById(req.params.id);
+    const track = await getCatalogService().getTrackById(recording.trackId, false);
+
+    const rawFileNameHeader = req.headers['x-file-name'];
+    const rawHeaderValue = Array.isArray(rawFileNameHeader)
+      ? rawFileNameHeader[0]
+      : rawFileNameHeader;
+    if (!rawHeaderValue || !rawHeaderValue.trim()) {
+      throw new AppError('Informe o nome do arquivo no cabeçalho X-File-Name.', {
+        statusCode: 400,
+        code: 'MISSING_FILE_NAME',
+      });
+    }
+
+    let decodedName: string;
+    try {
+      decodedName = decodeURIComponent(rawHeaderValue.trim());
+    } catch {
+      throw new AppError('Nome de arquivo inválido.', {
+        statusCode: 400,
+        code: 'INVALID_FILE_NAME',
+      });
+    }
+
+    let safeOriginalName: string;
+    try {
+      safeOriginalName = sanitizeStorageFileName(decodedName);
+    } catch (err) {
+      throw new AppError(
+        err instanceof Error ? err.message : 'Nome de arquivo inválido.',
+        {statusCode: 400, code: 'INVALID_FILE_NAME'}
+      );
+    }
+
+    const extension = getAudioExtension(safeOriginalName);
+    if (!extension) {
+      throw new AppError(
+        `Formato de áudio não suportado. Utilize: ${ALLOWED_AUDIO_EXTENSIONS.join(', ')}.`,
+        {statusCode: 400, code: 'UNSUPPORTED_AUDIO_FORMAT'}
+      );
+    }
+
+    const reqEnv = getRequestEnv(req);
+    const maxBytes = reqEnv.MAX_UPLOAD_SIZE_MB * 1024 * 1024;
+    const declaredLengthRaw = req.headers['content-length'];
+    if (declaredLengthRaw !== undefined) {
+      const declaredLength = Number(declaredLengthRaw);
+      if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+        throw new AppError(
+          `O arquivo excede o limite máximo configurado de ${reqEnv.MAX_UPLOAD_SIZE_MB} MB.`,
+          {statusCode: 413, code: 'FILE_TOO_LARGE', details: {maxBytes}}
+        );
+      }
+      if (Number.isFinite(declaredLength) && declaredLength === 0) {
+        throw new AppError('O arquivo de áudio enviado está vazio.', {
+          statusCode: 400,
+          code: 'EMPTY_AUDIO_FILE',
+        });
+      }
+    }
+
+    const overwriteHeader = req.headers['x-overwrite'];
+    const overwrite =
+      (Array.isArray(overwriteHeader) ? overwriteHeader[0] : overwriteHeader)?.toLowerCase() ===
+      'true';
+
+    const target = resolveRecordingAudioDestination(track);
+    const mimeType = AUDIO_MIME_BY_EXTENSION[extension];
+
+    const validatedContent = createValidatedAudioReadable({
+      source: req,
+      extension,
+      maxBytes,
+    });
+
+    const previousAssetId = recording.audioAssetId;
+    const stored = await getStorageProvider().save({
+      destination: target.destination,
+      originalName: safeOriginalName,
+      content: validatedContent,
+      mimeType,
+      visibility: target.visibility,
+      overwrite,
+    });
+
+    const asset = await upsertMediaAssetMetadata({
+      originalName: safeOriginalName,
+      storedFileName: stored.storedFileName,
+      category: stored.category,
+      djSubcategory: target.djSubcategory ?? null,
+      projectId: track.projectId,
+      relativePath: stored.relativePath,
+      extension: stored.extension,
+      mimeType: stored.mimeType,
+      sizeBytes: stored.sizeBytes,
+      visibility: stored.visibility,
+    });
+
+    const updatedRecording = await getCatalogService().updateRecording(recording.id, {
+      audioAssetId: asset.id,
+    });
+
+    if (previousAssetId && previousAssetId !== asset.id) {
+      await cleanupOrphanAudioAsset(previousAssetId, recording.id);
+    }
+
+    res.status(overwrite ? 200 : 201).json({
+      data: {
+        recording: updatedRecording,
+        audioAsset: asset,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.delete('/recordings/:id/audio', async (req, res, next) => {
+  try {
+    const recording = await getCatalogService().getRecordingById(req.params.id);
+    if (!recording.audioAssetId) {
+      res.status(204).send();
+      return;
+    }
+    const previousAssetId = recording.audioAssetId;
+    await getCatalogService().updateRecording(recording.id, {audioAssetId: null});
+    await cleanupOrphanAudioAsset(previousAssetId, recording.id);
     res.status(204).send();
   } catch (error) {
     next(error);
