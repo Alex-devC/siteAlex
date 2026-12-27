@@ -1,8 +1,12 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {getCatalogService} from '../catalog/index.js';
 import {SEED_COLLECTIVE, SEED_PROJECTS, type SeedAsset, type SeedProject} from '../db/seedData.js';
+import {getMediaAssetById} from '../media/mediaAssetRegistry.js';
 import {LocalStorageProvider} from '../storage/LocalStorageProvider.js';
+import {isPublicRelativePath} from '../storage/storagePaths.js';
+import {buildPublicProjectCatalogView} from './publicCatalogMapper.js';
 import type {
   CreateDjAccessRequestInput,
   DjAccessRequestRecord,
@@ -76,7 +80,125 @@ export class DevFileRepository implements PublicDataRepository {
     };
   }
 
+  private async resolveCatalogViewForProject(project: SeedProject) {
+    const projectId = `proj_${project.slug}`;
+    const catalog = getCatalogService();
+    const [releases, projectTracks, allRecordings] = await Promise.all([
+      catalog.listReleases({projectId}),
+      catalog.listTracks({projectId}, {includeVersions: false}),
+      catalog.listRecordings(),
+    ]);
+
+    const tracksById = new Map(projectTracks.map((t) => [t.id, t]));
+    const recordingsById = new Map(allRecordings.map((r) => [r.id, r]));
+
+    const mediaAssetCache = new Map<string, Awaited<ReturnType<typeof getMediaAssetById>>>();
+    const loadAsset = async (assetId: string | null | undefined) => {
+      if (!assetId) return null;
+      if (mediaAssetCache.has(assetId)) return mediaAssetCache.get(assetId) ?? null;
+      const loaded = await getMediaAssetById(assetId);
+      mediaAssetCache.set(assetId, loaded);
+      return loaded;
+    };
+
+    const mappedReleases = await Promise.all(
+      releases.map(async (rel) => {
+        const coverAsset = await loadAsset(rel.coverAssetId);
+        const coverUrl =
+          coverAsset &&
+          coverAsset.visibility === 'PUBLIC' &&
+          isPublicRelativePath(coverAsset.relativePath)
+            ? buildPublicMediaUrl(coverAsset.relativePath)
+            : null;
+
+        const mappedRecordings = await Promise.all(
+          rel.recordings.map(async (rr) => {
+            const rec = recordingsById.get(rr.recordingId);
+            const track = rec ? (tracksById.get(rec.trackId) ?? null) : null;
+            const recAudioAsset = rec ? await loadAsset(rec.audioAssetId) : null;
+            const previewAsset = track ? await loadAsset(track.previewAudioAssetId) : null;
+            const previewAudioUrl =
+              previewAsset &&
+              previewAsset.visibility === 'PUBLIC' &&
+              isPublicRelativePath(previewAsset.relativePath)
+                ? buildPublicMediaUrl(previewAsset.relativePath)
+                : null;
+
+            return {
+              discNumber: rr.discNumber,
+              trackNumber: rr.trackNumber,
+              recordingStatus: rec?.status ?? rr.recording.status,
+              recordingAudioVisibility: recAudioAsset?.visibility ?? null,
+              track: track
+                ? {
+                    id: track.id,
+                    projectId: track.projectId,
+                    sortOrder: track.sortOrder,
+                    title: track.title,
+                    versionLabel: track.versionLabel,
+                    releaseDate: track.releaseDate,
+                    durationSeconds: track.durationSeconds,
+                    status: track.status,
+                    accessLevel: track.accessLevel,
+                    allowLocalPlayback: track.allowLocalPlayback,
+                    allowDownload: track.allowDownload,
+                    previewAudioUrl,
+                    hasPublicDownloadAsset: Boolean(track.publicDownloadAssetId),
+                    streamingUrl:
+                      track.publications.find(
+                        (p) => p.status === 'PUBLISHED' && Boolean(p.externalUrl)
+                      )?.externalUrl ?? null,
+                  }
+                : null,
+            };
+          })
+        );
+
+        return {
+          id: rel.id,
+          projectId: rel.projectId,
+          title: rel.title,
+          releaseType: rel.releaseType,
+          status: rel.status,
+          isFeatured: rel.isFeatured,
+          releaseDate: rel.releaseDate,
+          showCountdown: rel.showCountdown,
+          presaveUrl: rel.presaveUrl,
+          coverUrl,
+          recordings: mappedRecordings,
+        };
+      })
+    );
+
+    return buildPublicProjectCatalogView({
+      projectId,
+      showUpcomingSection: project.showUpcomingSection,
+      releases: mappedReleases,
+    });
+  }
+
   private async mapProjectToDetail(project: SeedProject): Promise<PublicProjectDetailDTO> {
+    const [assets, catalogView] = await Promise.all([
+      this.resolveExistingAssets(project.assets),
+      this.resolveCatalogViewForProject(project),
+    ]);
+
+    const tracks =
+      catalogView.tracks.length > 0
+        ? catalogView.tracks
+        : project.placeholderTracks.map((t) => ({
+            id: `${project.slug}-slot-${t.sortOrder}`,
+            sortOrder: t.sortOrder,
+            title: t.title,
+            versionLabel: t.versionLabel,
+            releaseDate: t.releaseDate,
+            durationSeconds: t.durationSeconds,
+            downloadPolicy: t.downloadPolicy,
+            previewAudioUrl: null,
+            publicDownloadUrl: null,
+            streamingUrl: null,
+          }));
+
     return {
       slug: project.slug,
       displayOrder: project.displayOrder,
@@ -105,22 +227,11 @@ export class DevFileRepository implements PublicDataRepository {
       showUpcomingSection: project.showUpcomingSection,
       theme: project.theme,
       sonicPillars: project.sonicPillars,
-      assets: await this.resolveExistingAssets(project.assets),
+      assets,
       streamingLinks: project.streamingLinks,
-      featuredRelease: null,
-      tracks: project.placeholderTracks.map((t) => ({
-        id: `${project.slug}-slot-${t.sortOrder}`,
-        sortOrder: t.sortOrder,
-        title: t.title,
-        versionLabel: t.versionLabel,
-        releaseDate: t.releaseDate,
-        durationSeconds: t.durationSeconds,
-        downloadPolicy: t.downloadPolicy,
-        previewAudioUrl: null,
-        publicDownloadUrl: null,
-        streamingUrl: null,
-      })),
-      upcomingReleases: [],
+      featuredRelease: catalogView.featuredRelease,
+      tracks,
+      upcomingReleases: catalogView.upcomingReleases,
     };
   }
 

@@ -25,6 +25,7 @@ import {
 import {AdminShell} from '../../components/admin/AdminShell';
 import {ConfirmModal} from '../../components/admin/ConfirmModal';
 import {RecordingsSection} from '../../components/admin/RecordingsSection';
+import {TrackReleasesSection} from '../../components/admin/TrackReleasesSection';
 import type {TrackDTO} from '../../types/catalog';
 
 function formatDuration(seconds: number | null): string {
@@ -125,17 +126,6 @@ export function TrackDetailPage({
       setBusy(false);
     }
   };
-
-  // Deriva lançamentos reais vinculados às gravações desta música
-  const relatedReleases = track
-    ? track.recordings.flatMap((rec) =>
-        rec.releaseLinks.map((rl) => ({
-          ...rl,
-          recordingTitle: rec.title,
-          isrc: rec.isrc,
-        }))
-      )
-    : [];
 
   return (
     <AdminShell
@@ -414,27 +404,14 @@ export function TrackDetailPage({
               />
 
               {/* 6. Lançamentos */}
-              <section className="border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-3">
-                <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-signal border-b border-graphite-border pb-3">
-                  06 · Lançamentos
-                </h2>
-                {relatedReleases.length === 0 ? (
-                  <p className="font-body text-sm text-light-ink-muted">
-                    Nenhuma gravação desta música está vinculada a um lançamento.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-graphite-border border border-graphite-border bg-graphite">
-                    {relatedReleases.map((rel) => (
-                      <div key={rel.id} className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <span className="text-light-ink font-semibold">{rel.releaseTitle}</span>
-                        <span className="font-mono text-xs text-light-ink-muted">
-                          Disco {rel.discNumber} · Faixa {rel.trackNumber}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
+              <TrackReleasesSection
+                track={track}
+                onNavigate={onNavigate}
+                onTrackUpdated={async (msg) => {
+                  setSuccessMsg(msg);
+                  await loadTrack();
+                }}
+              />
 
               {/* 7. Publicações externas */}
               <section className="border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-3">

@@ -1,21 +1,31 @@
-import {useEffect, useState} from 'react';
-import {ArrowRight, Lock} from 'lucide-react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
+import {ArrowRight, Link2, Lock, Pencil, Plus, Star, Trash2} from 'lucide-react';
 import {
+  createCatalogRelease,
+  deleteCatalogRelease,
   fetchCatalogProjects,
   fetchCatalogPublications,
   fetchCatalogRecordings,
   fetchCatalogReleases,
+  fetchCatalogTracks,
   fetchExternalPlatforms,
   fetchVersionTypes,
   formatApiErrorDetails,
+  linkReleaseRecording,
+  unlinkReleaseRecording,
+  updateCatalogRelease,
 } from '../../api/catalog';
 import {AdminShell} from '../../components/admin/AdminShell';
+import {ConfirmModal} from '../../components/admin/ConfirmModal';
 import type {
   CatalogProjectSummaryDTO,
   ExternalPlatformDTO,
   ExternalPublicationDTO,
   RecordingDTO,
   ReleaseDTO,
+  ReleaseStatus,
+  ReleaseType,
+  TrackDTO,
   VersionTypeDTO,
 } from '../../types/catalog';
 
@@ -197,6 +207,95 @@ export function AdminRecordingsPage({
   );
 }
 
+const RELEASE_TYPE_OPTIONS: Array<{value: ReleaseType; label: string}> = [
+  {value: 'SINGLE', label: 'Single'},
+  {value: 'EP', label: 'EP'},
+  {value: 'ALBUM', label: 'Álbum'},
+  {value: 'REMIX_PACK', label: 'Remix Pack'},
+  {value: 'OTHER', label: 'Outro'},
+];
+
+const RELEASE_STATUS_OPTIONS: Array<{value: ReleaseStatus; label: string}> = [
+  {value: 'DRAFT', label: 'Rascunho'},
+  {value: 'UPCOMING', label: 'Em breve'},
+  {value: 'RELEASED', label: 'Lançado'},
+  {value: 'ARCHIVED', label: 'Arquivado'},
+];
+
+const RELEASE_STATUS_LABELS: Record<ReleaseStatus, string> = {
+  DRAFT: 'Rascunho',
+  UPCOMING: 'Em breve',
+  RELEASED: 'Lançado',
+  ARCHIVED: 'Arquivado',
+};
+
+const RELEASE_TYPE_LABELS: Record<ReleaseType, string> = {
+  SINGLE: 'Single',
+  EP: 'EP',
+  ALBUM: 'Álbum',
+  REMIX_PACK: 'Remix Pack',
+  OTHER: 'Outro',
+};
+
+interface ReleaseFormState {
+  projectId: string;
+  title: string;
+  releaseType: ReleaseType | '';
+  status: ReleaseStatus;
+  releaseDate: string;
+  isFeatured: boolean;
+  showCountdown: boolean;
+  upc: string;
+  catalogNumber: string;
+  distributorName: string;
+  description: string;
+  presaveUrl: string;
+  smartlinkUrl: string;
+}
+
+function emptyReleaseForm(defaultProjectId = ''): ReleaseFormState {
+  return {
+    projectId: defaultProjectId,
+    title: '',
+    releaseType: 'SINGLE',
+    status: 'RELEASED',
+    releaseDate: '',
+    isFeatured: false,
+    showCountdown: false,
+    upc: '',
+    catalogNumber: '',
+    distributorName: '',
+    description: '',
+    presaveUrl: '',
+    smartlinkUrl: '',
+  };
+}
+
+function releaseToForm(rel: ReleaseDTO): ReleaseFormState {
+  return {
+    projectId: rel.projectId,
+    title: rel.title,
+    releaseType: rel.releaseType ?? '',
+    status: rel.status,
+    releaseDate: rel.releaseDate ? rel.releaseDate.slice(0, 10) : '',
+    isFeatured: rel.isFeatured,
+    showCountdown: rel.showCountdown,
+    upc: rel.upc ?? '',
+    catalogNumber: rel.catalogNumber ?? '',
+    distributorName: rel.distributorName ?? '',
+    description: rel.description ?? '',
+    presaveUrl: rel.presaveUrl ?? '',
+    smartlinkUrl: rel.smartlinkUrl ?? '',
+  };
+}
+
+function formatShortDate(iso: string | null): string {
+  if (!iso) return 'Sem data';
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit', year: 'numeric'});
+}
+
 export function AdminReleasesPage({
   currentPath,
   onNavigate,
@@ -205,25 +304,204 @@ export function AdminReleasesPage({
   onNavigate: (path: string) => void;
 }) {
   const [items, setItems] = useState<ReleaseDTO[]>([]);
+  const [projects, setProjects] = useState<CatalogProjectSummaryDTO[]>([]);
+  const [recordings, setRecordings] = useState<RecordingDTO[]>([]);
+  const [tracks, setTracks] = useState<TrackDTO[]>([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingReleaseId, setEditingReleaseId] = useState<string | null>(null);
+  const [form, setForm] = useState<ReleaseFormState>(() => emptyReleaseForm());
+
+  const [linkingReleaseId, setLinkingReleaseId] = useState<string | null>(null);
+  const [selectedRecordingId, setSelectedRecordingId] = useState('');
+  const [discNumber, setDiscNumber] = useState('1');
+  const [trackNumber, setTrackNumber] = useState('1');
+
+  const [deleteTarget, setDeleteTarget] = useState<ReleaseDTO | null>(null);
+  const [unlinkTarget, setUnlinkTarget] = useState<{
+    releaseId: string;
+    releaseTitle: string;
+    recordingId: string;
+    recordingTitle: string;
+  } | null>(null);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const [relData, projData, recData, trackData] = await Promise.all([
+        fetchCatalogReleases(),
+        fetchCatalogProjects(),
+        fetchCatalogRecordings(),
+        fetchCatalogTracks({includeVersions: false}),
+      ]);
+      setItems(relData);
+      setProjects(projData);
+      setRecordings(recData);
+      setTracks(trackData);
+    } catch (err) {
+      setErrorMsg(formatApiErrorDetails(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    fetchCatalogReleases()
-      .then((data) => {
-        if (!cancelled) setItems(data);
-      })
-      .catch((err) => {
-        if (!cancelled) setErrorMsg(formatApiErrorDetails(err));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
+    void loadData();
+  }, [loadData]);
+
+  const tracksById = useMemo(() => new Map(tracks.map((t) => [t.id, t])), [tracks]);
+
+  const openCreateForm = () => {
+    setEditingReleaseId(null);
+    setForm(emptyReleaseForm(projects[0]?.id ?? ''));
+    setFormOpen(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+  };
+
+  const openEditForm = (rel: ReleaseDTO) => {
+    setEditingReleaseId(rel.id);
+    setForm(releaseToForm(rel));
+    setFormOpen(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+  };
+
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditingReleaseId(null);
+  };
+
+  const handleSaveRelease = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.projectId || !form.title.trim()) {
+      setErrorMsg('Informe o projeto e o título do lançamento.');
+      return;
+    }
+
+    setSaving(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    const payload = {
+      projectId: form.projectId,
+      title: form.title.trim(),
+      releaseType: form.releaseType || null,
+      status: form.status,
+      releaseDate: form.releaseDate ? form.releaseDate : null,
+      isFeatured: form.isFeatured,
+      showCountdown: form.showCountdown,
+      upc: form.upc.trim() || null,
+      catalogNumber: form.catalogNumber.trim() || null,
+      distributorName: form.distributorName.trim() || null,
+      description: form.description.trim() || null,
+      presaveUrl: form.presaveUrl.trim() || null,
+      smartlinkUrl: form.smartlinkUrl.trim() || null,
     };
-  }, []);
+
+    try {
+      if (editingReleaseId) {
+        await updateCatalogRelease(editingReleaseId, payload);
+        setSuccessMsg(`Lançamento "${payload.title}" atualizado.`);
+      } else {
+        await createCatalogRelease(payload);
+        setSuccessMsg(`Lançamento "${payload.title}" criado.`);
+      }
+      closeForm();
+      await loadData();
+    } catch (err) {
+      setErrorMsg(formatApiErrorDetails(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openLinkRecordingForm = (rel: ReleaseDTO) => {
+    const linkedIds = new Set(rel.recordings.map((r) => r.recordingId));
+    const available = recordings.filter((rec) => !linkedIds.has(rec.id));
+    const sameProject = available.filter((rec) => tracksById.get(rec.trackId)?.projectId === rel.projectId);
+    const nextTrack = Math.max(0, ...rel.recordings.map((r) => r.trackNumber)) + 1;
+    setLinkingReleaseId(rel.id);
+    setSelectedRecordingId((sameProject[0] ?? available[0])?.id ?? '');
+    setDiscNumber('1');
+    setTrackNumber(String(nextTrack));
+    setErrorMsg(null);
+    setSuccessMsg(null);
+  };
+
+  const handleLinkRecording = async (e: React.FormEvent, releaseId: string) => {
+    e.preventDefault();
+    if (!selectedRecordingId) {
+      setErrorMsg('Selecione uma gravação para vincular.');
+      return;
+    }
+    const parsedDisc = Number.parseInt(discNumber, 10);
+    const parsedTrack = Number.parseInt(trackNumber, 10);
+    if (!Number.isFinite(parsedDisc) || parsedDisc < 1 || !Number.isFinite(parsedTrack) || parsedTrack < 1) {
+      setErrorMsg('Disco e número da faixa devem ser inteiros maiores ou iguais a 1.');
+      return;
+    }
+
+    setSaving(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await linkReleaseRecording(releaseId, {
+        recordingId: selectedRecordingId,
+        discNumber: parsedDisc,
+        trackNumber: parsedTrack,
+      });
+      setLinkingReleaseId(null);
+      setSuccessMsg('Gravação vinculada ao lançamento.');
+      await loadData();
+    } catch (err) {
+      setErrorMsg(formatApiErrorDetails(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await deleteCatalogRelease(deleteTarget.id);
+      setSuccessMsg(`Lançamento "${deleteTarget.title}" excluído.`);
+      setDeleteTarget(null);
+      await loadData();
+    } catch (err) {
+      setDeleteTarget(null);
+      setErrorMsg(formatApiErrorDetails(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmUnlink = async () => {
+    if (!unlinkTarget) return;
+    setSaving(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await unlinkReleaseRecording(unlinkTarget.releaseId, unlinkTarget.recordingId);
+      setSuccessMsg(
+        `Gravação "${unlinkTarget.recordingTitle}" desvinculada de "${unlinkTarget.releaseTitle}".`
+      );
+      setUnlinkTarget(null);
+      await loadData();
+    } catch (err) {
+      setUnlinkTarget(null);
+      setErrorMsg(formatApiErrorDetails(err));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <AdminShell
@@ -231,41 +509,539 @@ export function AdminReleasesPage({
       title="Lançamentos"
       subtitle="Singles, EPs, álbuns e remix packs vinculados N:N às gravações."
       onNavigate={onNavigate}
+      actions={
+        <button
+          type="button"
+          onClick={openCreateForm}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-signal text-signal-ink font-mono text-xs font-bold uppercase tracking-widest cursor-pointer hover:opacity-90"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          Novo lançamento
+        </button>
+      }
     >
       <div className="flex flex-col gap-5">
-        <ModuleNotice text="Módulo em consulta nesta etapa. O formulário completo de gestão de lançamentos será implementado na próxima etapa." />
+        <ModuleNotice text="Regra de publicação na página pública do projeto: Música (Publicada + Pública) → Gravação (fonograma) → Lançamento (Lançado). Marque 'Destaque' no lançamento para exibi-lo na área de destaque principal." />
+
+        {successMsg && (
+          <div className="border border-emerald-500/40 bg-emerald-950/30 px-4 py-3 text-sm text-emerald-200">
+            {successMsg}
+          </div>
+        )}
         {errorMsg && (
           <div className="border border-signal bg-signal/10 px-4 py-3 text-sm text-light-ink">
             {errorMsg}
           </div>
         )}
+
+        {formOpen && (
+          <form
+            onSubmit={(e) => void handleSaveRelease(e)}
+            className="border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-4"
+          >
+            <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-signal border-b border-graphite-border pb-3">
+              {editingReleaseId ? 'Editar lançamento' : 'Novo lançamento'}
+            </h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <label className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  Projeto *
+                </span>
+                <select
+                  value={form.projectId}
+                  onChange={(e) => setForm((prev) => ({...prev, projectId: e.target.value}))}
+                  className="bg-graphite border border-graphite-border px-3 py-2 text-sm text-light-ink focus:outline-none focus:border-signal"
+                  required
+                >
+                  <option value="">Selecione um projeto</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.projectCode})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1.5 md:col-span-1 lg:col-span-2">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  Título *
+                </span>
+                <input
+                  type="text"
+                  value={form.title}
+                  onChange={(e) => setForm((prev) => ({...prev, title: e.target.value}))}
+                  placeholder="Ex.: Nome oficial do single, EP ou álbum"
+                  className="bg-graphite border border-graphite-border px-3 py-2 text-sm text-light-ink focus:outline-none focus:border-signal"
+                  required
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  Tipo
+                </span>
+                <select
+                  value={form.releaseType}
+                  onChange={(e) =>
+                    setForm((prev) => ({...prev, releaseType: e.target.value as ReleaseType | ''}))
+                  }
+                  className="bg-graphite border border-graphite-border px-3 py-2 text-sm text-light-ink focus:outline-none focus:border-signal"
+                >
+                  <option value="">Não especificado</option>
+                  {RELEASE_TYPE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  Status *
+                </span>
+                <select
+                  value={form.status}
+                  onChange={(e) =>
+                    setForm((prev) => ({...prev, status: e.target.value as ReleaseStatus}))
+                  }
+                  className="bg-graphite border border-graphite-border px-3 py-2 text-sm text-light-ink focus:outline-none focus:border-signal"
+                  required
+                >
+                  {RELEASE_STATUS_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  Data de lançamento
+                </span>
+                <input
+                  type="date"
+                  value={form.releaseDate}
+                  onChange={(e) => setForm((prev) => ({...prev, releaseDate: e.target.value}))}
+                  className="bg-graphite border border-graphite-border px-3 py-2 text-sm font-mono text-light-ink focus:outline-none focus:border-signal"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  UPC / EAN
+                </span>
+                <input
+                  type="text"
+                  value={form.upc}
+                  onChange={(e) => setForm((prev) => ({...prev, upc: e.target.value}))}
+                  className="bg-graphite border border-graphite-border px-3 py-2 text-sm font-mono text-light-ink focus:outline-none focus:border-signal"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  Número de catálogo
+                </span>
+                <input
+                  type="text"
+                  value={form.catalogNumber}
+                  onChange={(e) => setForm((prev) => ({...prev, catalogNumber: e.target.value}))}
+                  className="bg-graphite border border-graphite-border px-3 py-2 text-sm font-mono text-light-ink focus:outline-none focus:border-signal"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  Distribuidora
+                </span>
+                <input
+                  type="text"
+                  value={form.distributorName}
+                  onChange={(e) => setForm((prev) => ({...prev, distributorName: e.target.value}))}
+                  className="bg-graphite border border-graphite-border px-3 py-2 text-sm text-light-ink focus:outline-none focus:border-signal"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  URL de Pre-save
+                </span>
+                <input
+                  type="url"
+                  value={form.presaveUrl}
+                  onChange={(e) => setForm((prev) => ({...prev, presaveUrl: e.target.value}))}
+                  placeholder="https://..."
+                  className="bg-graphite border border-graphite-border px-3 py-2 text-sm font-mono text-light-ink focus:outline-none focus:border-signal"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5 md:col-span-2">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  URL Smartlink
+                </span>
+                <input
+                  type="url"
+                  value={form.smartlinkUrl}
+                  onChange={(e) => setForm((prev) => ({...prev, smartlinkUrl: e.target.value}))}
+                  placeholder="https://..."
+                  className="bg-graphite border border-graphite-border px-3 py-2 text-sm font-mono text-light-ink focus:outline-none focus:border-signal"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5 md:col-span-2 lg:col-span-3">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  Descrição
+                </span>
+                <textarea
+                  rows={2}
+                  value={form.description}
+                  onChange={(e) => setForm((prev) => ({...prev, description: e.target.value}))}
+                  className="bg-graphite border border-graphite-border px-3 py-2 text-sm text-light-ink focus:outline-none focus:border-signal"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 pt-2 border-t border-graphite-border">
+              <label className="inline-flex items-center gap-2 text-sm text-light-ink cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.isFeatured}
+                  onChange={(e) => setForm((prev) => ({...prev, isFeatured: e.target.checked}))}
+                  className="accent-signal"
+                />
+                Exibir como destaque principal do projeto
+              </label>
+              <label className="inline-flex items-center gap-2 text-sm text-light-ink cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.showCountdown}
+                  onChange={(e) => setForm((prev) => ({...prev, showCountdown: e.target.checked}))}
+                  className="accent-signal"
+                />
+                Exibir contagem regressiva (quando Em breve)
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-5 py-2.5 bg-signal text-signal-ink font-mono text-xs font-bold uppercase tracking-widest cursor-pointer hover:opacity-90 disabled:opacity-50"
+              >
+                {saving
+                  ? 'Salvando...'
+                  : editingReleaseId
+                    ? 'Salvar alterações'
+                    : 'Criar lançamento'}
+              </button>
+              <button
+                type="button"
+                onClick={closeForm}
+                className="px-5 py-2.5 border border-graphite-border font-mono text-xs uppercase tracking-widest text-light-ink-muted hover:text-light-ink cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </div>
+          </form>
+        )}
+
         {loading ? (
           <div className="font-mono text-xs uppercase tracking-widest text-light-ink-muted">
             Carregando lançamentos...
           </div>
         ) : items.length === 0 ? (
-          <div className="border border-graphite-border bg-graphite-elevated p-8 text-center font-body text-sm text-light-ink-muted">
-            Nenhum lançamento cadastrado ainda.
+          <div className="border border-graphite-border bg-graphite-elevated p-8 text-center flex flex-col items-center gap-3">
+            <p className="font-body text-sm text-light-ink-muted">
+              Nenhum lançamento cadastrado ainda.
+            </p>
+            <button
+              type="button"
+              onClick={openCreateForm}
+              className="inline-flex items-center gap-2 px-4 py-2 border border-signal text-signal font-mono text-xs uppercase tracking-widest hover:bg-signal/10 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Criar primeiro lançamento
+            </button>
           </div>
         ) : (
-          <div className="border border-graphite-border bg-graphite-elevated divide-y divide-graphite-border">
-            {items.map((rel) => (
-              <div key={rel.id} className="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="font-body text-sm font-semibold text-light-ink">{rel.title}</p>
-                  <p className="font-mono text-xs text-light-ink-muted">
-                    {rel.project?.name ?? rel.projectId} · {rel.releaseType ?? 'A definir'} ·{' '}
-                    {rel.status}
-                  </p>
+          <div className="flex flex-col gap-4">
+            {items.map((rel) => {
+              const linkedIds = new Set(rel.recordings.map((r) => r.recordingId));
+              const availableRecordings = recordings
+                .filter((rec) => !linkedIds.has(rec.id))
+                .sort((a, b) => {
+                  const aSame = tracksById.get(a.trackId)?.projectId === rel.projectId ? 0 : 1;
+                  const bSame = tracksById.get(b.trackId)?.projectId === rel.projectId ? 0 : 1;
+                  return aSame - bSame;
+                });
+
+              return (
+                <div
+                  key={rel.id}
+                  className="border border-graphite-border bg-graphite-elevated p-5 flex flex-col gap-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-display text-lg font-extrabold uppercase tracking-tight text-light-ink">
+                          {rel.title}
+                        </h3>
+                        <span className="font-mono text-[10px] uppercase tracking-widest border border-graphite-border px-2 py-0.5 text-light-ink-muted">
+                          {rel.project?.name ?? rel.projectId}
+                        </span>
+                        {rel.releaseType && (
+                          <span className="font-mono text-[10px] uppercase tracking-widest border border-graphite-border px-2 py-0.5 text-light-ink-muted">
+                            {RELEASE_TYPE_LABELS[rel.releaseType]}
+                          </span>
+                        )}
+                        <span
+                          className={`font-mono text-[10px] uppercase tracking-widest border px-2 py-0.5 ${
+                            rel.status === 'RELEASED'
+                              ? 'border-emerald-500/50 text-emerald-300'
+                              : rel.status === 'UPCOMING'
+                                ? 'border-amber-500/50 text-amber-300'
+                                : 'border-graphite-border text-light-ink-muted'
+                          }`}
+                        >
+                          {RELEASE_STATUS_LABELS[rel.status]}
+                        </span>
+                        {rel.isFeatured && (
+                          <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest border border-signal/60 px-2 py-0.5 text-signal">
+                            <Star className="w-3 h-3" />
+                            Destaque
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-mono text-xs text-light-ink-muted">
+                        Data: {formatShortDate(rel.releaseDate)}
+                        {rel.upc ? ` · UPC ${rel.upc}` : ''}
+                        {rel.catalogNumber ? ` · Cat. ${rel.catalogNumber}` : ''}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditForm(rel)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-graphite-border font-mono text-[11px] uppercase tracking-widest text-light-ink-muted hover:text-light-ink cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(rel)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-signal/50 font-mono text-[11px] uppercase tracking-widest text-signal hover:bg-signal/15 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Excluir
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Gravações vinculadas */}
+                  <div className="border-t border-graphite-border pt-4 flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-light-ink-muted">
+                        Gravações vinculadas ({rel.recordings.length})
+                      </span>
+                      {linkingReleaseId !== rel.id && (
+                        <button
+                          type="button"
+                          onClick={() => openLinkRecordingForm(rel)}
+                          className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-widest text-signal hover:underline cursor-pointer"
+                        >
+                          <Link2 className="w-3.5 h-3.5" />
+                          Vincular gravação
+                        </button>
+                      )}
+                    </div>
+
+                    {linkingReleaseId === rel.id && (
+                      <form
+                        onSubmit={(e) => void handleLinkRecording(e, rel.id)}
+                        className="border border-graphite-border bg-graphite p-4 flex flex-col gap-3"
+                      >
+                        {availableRecordings.length === 0 ? (
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-xs text-light-ink-muted">
+                              Não há outras gravações disponíveis para vincular. Crie uma gravação
+                              na seção <strong className="text-light-ink">05 · Gravações e ISRC</strong>{' '}
+                              da música correspondente.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setLinkingReleaseId(null)}
+                              className="px-3 py-1.5 border border-graphite-border font-mono text-[10px] uppercase tracking-widest text-light-ink-muted hover:text-light-ink cursor-pointer"
+                            >
+                              Fechar
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                              <label className="flex flex-col gap-1 md:col-span-8">
+                                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                                  Gravação (fonograma)
+                                </span>
+                                <select
+                                  value={selectedRecordingId}
+                                  onChange={(e) => setSelectedRecordingId(e.target.value)}
+                                  className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-xs text-light-ink focus:outline-none focus:border-signal"
+                                  required
+                                >
+                                  {availableRecordings.map((rec) => {
+                                    const parentTrack = tracksById.get(rec.trackId);
+                                    const projLabel =
+                                      parentTrack?.project?.name ?? parentTrack?.projectId ?? 'Projeto';
+                                    const sameProj = parentTrack?.projectId === rel.projectId;
+                                    return (
+                                      <option key={rec.id} value={rec.id}>
+                                        {sameProj ? '' : `[Outro projeto: ${projLabel}] `}
+                                        {rec.title} — {parentTrack?.title ?? 'Música'} ({projLabel})
+                                        {rec.isrc ? ` · ISRC ${rec.isrc}` : ''}
+                                      </option>
+                                    );
+                                  })}
+                                </select>
+                              </label>
+                              <label className="flex flex-col gap-1 md:col-span-2">
+                                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                                  Disco
+                                </span>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={99}
+                                  value={discNumber}
+                                  onChange={(e) => setDiscNumber(e.target.value)}
+                                  className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-xs font-mono text-light-ink focus:outline-none focus:border-signal"
+                                  required
+                                />
+                              </label>
+                              <label className="flex flex-col gap-1 md:col-span-2">
+                                <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                                  Faixa
+                                </span>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={999}
+                                  value={trackNumber}
+                                  onChange={(e) => setTrackNumber(e.target.value)}
+                                  className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-xs font-mono text-light-ink focus:outline-none focus:border-signal"
+                                  required
+                                />
+                              </label>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="submit"
+                                disabled={saving}
+                                className="px-4 py-2 bg-signal text-signal-ink font-mono text-[11px] font-bold uppercase tracking-widest cursor-pointer hover:opacity-90 disabled:opacity-50"
+                              >
+                                {saving ? 'Vinculando...' : 'Confirmar vínculo'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setLinkingReleaseId(null)}
+                                className="px-4 py-2 border border-graphite-border font-mono text-[11px] uppercase tracking-widest text-light-ink-muted hover:text-light-ink cursor-pointer"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </form>
+                    )}
+
+                    {rel.recordings.length === 0 ? (
+                      <p className="text-xs text-light-ink-muted">
+                        Nenhuma gravação vinculada a este lançamento.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-graphite-border border border-graphite-border bg-graphite">
+                        {rel.recordings.map((item) => {
+                          const parentTrack = tracksById.get(item.recording.trackId);
+                          return (
+                            <div
+                              key={item.id}
+                              className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                            >
+                              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                <span className="font-mono text-light-ink-muted">
+                                  Disco {item.discNumber} · Faixa {item.trackNumber}
+                                </span>
+                                <span className="text-light-ink font-semibold">
+                                  {item.recording.title}
+                                </span>
+                                {parentTrack && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onNavigate(`/config/catalogo/${parentTrack.id}`)}
+                                    className="font-mono text-[10px] uppercase tracking-wider text-signal hover:underline cursor-pointer"
+                                  >
+                                    {parentTrack.title}
+                                  </button>
+                                )}
+                                {item.recording.isrc && (
+                                  <span className="font-mono text-[10px] text-light-ink-muted">
+                                    ISRC {item.recording.isrc}
+                                  </span>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setUnlinkTarget({
+                                    releaseId: rel.id,
+                                    releaseTitle: rel.title,
+                                    recordingId: item.recordingId,
+                                    recordingTitle: item.recording.title,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest text-light-ink-muted hover:text-signal cursor-pointer"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                Desvincular
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <span className="font-mono text-xs text-light-ink-muted">
-                  {rel.recordings.length} gravação(ões)
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        title="Excluir lançamento"
+        description={`Tem certeza de que deseja excluir o lançamento "${deleteTarget?.title ?? ''}"?`}
+        confirmLabel="Excluir"
+        destructive
+        busy={saving}
+        onConfirm={() => void handleConfirmDelete()}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmModal
+        open={unlinkTarget !== null}
+        title="Desvincular gravação"
+        description={`Remover "${unlinkTarget?.recordingTitle ?? ''}" do lançamento "${unlinkTarget?.releaseTitle ?? ''}"?`}
+        confirmLabel="Desvincular"
+        destructive
+        busy={saving}
+        onConfirm={() => void handleConfirmUnlink()}
+        onCancel={() => setUnlinkTarget(null)}
+      />
     </AdminShell>
   );
 }

@@ -2,15 +2,18 @@ import {clientEnv} from '../config/env';
 import type {
   CatalogProjectSummaryDTO,
   CreateRecordingPayload,
+  CreateReleasePayload,
   CreateTrackPayload,
   ExternalPlatformDTO,
   ExternalPublicationDTO,
+  LinkReleaseRecordingPayload,
   RecordingAudioMetaDTO,
   RecordingDTO,
   ReleaseDTO,
   TrackDTO,
   TrackFilterParams,
   UpdateRecordingPayload,
+  UpdateReleasePayload,
   UpdateTrackPayload,
   UploadLimitsDTO,
   VersionTypeDTO,
@@ -283,8 +286,55 @@ export function uploadRecordingAudio(
   });
 }
 
-export function fetchCatalogReleases(): Promise<ReleaseDTO[]> {
-  return catalogRequest<ReleaseDTO[]>('/releases');
+export function fetchCatalogReleases(params: {projectId?: string} = {}): Promise<ReleaseDTO[]> {
+  const qs = params.projectId ? `?projectId=${encodeURIComponent(params.projectId)}` : '';
+  return catalogRequest<ReleaseDTO[]>(`/releases${qs}`);
+}
+
+export function createCatalogRelease(payload: CreateReleasePayload): Promise<ReleaseDTO> {
+  return catalogRequest<ReleaseDTO>('/releases', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateCatalogRelease(
+  id: string,
+  payload: UpdateReleasePayload
+): Promise<ReleaseDTO> {
+  return catalogRequest<ReleaseDTO>(`/releases/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteCatalogRelease(id: string): Promise<void> {
+  return catalogRequest<void>(`/releases/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function linkReleaseRecording(
+  releaseId: string,
+  payload: LinkReleaseRecordingPayload
+): Promise<{
+  id: string;
+  releaseId: string;
+  recordingId: string;
+  discNumber: number;
+  trackNumber: number;
+}> {
+  return catalogRequest(`/releases/${encodeURIComponent(releaseId)}/recordings`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function unlinkReleaseRecording(releaseId: string, recordingId: string): Promise<void> {
+  return catalogRequest<void>(
+    `/releases/${encodeURIComponent(releaseId)}/recordings/${encodeURIComponent(recordingId)}`,
+    {method: 'DELETE'}
+  );
 }
 
 export function fetchCatalogPublications(): Promise<ExternalPublicationDTO[]> {

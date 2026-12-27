@@ -2,6 +2,7 @@ export type TrackType = 'PRIMARY' | 'DERIVED';
 export type TrackStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 export type ContentAccessLevel = 'PUBLIC' | 'DJ_ONLY' | 'RESTRICTED';
 export type RecordingStatus = 'DRAFT' | 'MASTERED' | 'RELEASED' | 'ARCHIVED';
+export type ReleaseType = 'SINGLE' | 'EP' | 'ALBUM' | 'REMIX_PACK' | 'OTHER';
 export type ReleaseStatus = 'DRAFT' | 'UPCOMING' | 'RELEASED' | 'ARCHIVED';
 export type PublicationStatus =
   | 'DRAFT'
@@ -139,14 +140,17 @@ export interface ReleaseDTO {
   project: CatalogProjectSummaryDTO | null;
   slug: string;
   title: string;
-  releaseType: string | null;
+  releaseType: ReleaseType | null;
   status: ReleaseStatus;
   isFeatured: boolean;
   releaseDate: string | null;
+  showCountdown: boolean;
   upc: string | null;
   catalogNumber: string | null;
   distributorName: string | null;
   description: string | null;
+  presaveUrl: string | null;
+  smartlinkUrl: string | null;
   recordings: Array<{
     id: string;
     releaseId: string;
@@ -249,4 +253,42 @@ export interface UploadLimitsDTO {
   maxUploadSizeMb: number;
   maxUploadSizeBytes: number;
   allowedAudioExtensions: string[];
+}
+
+export interface CreateReleasePayload {
+  projectId: string;
+  title: string;
+  releaseType?: ReleaseType | null;
+  status: ReleaseStatus;
+  isFeatured?: boolean;
+  releaseDate?: string | null;
+  showCountdown?: boolean;
+  upc?: string | null;
+  catalogNumber?: string | null;
+  distributorName?: string | null;
+  description?: string | null;
+  presaveUrl?: string | null;
+  smartlinkUrl?: string | null;
+}
+
+export interface UpdateReleasePayload {
+  projectId?: string;
+  title?: string;
+  releaseType?: ReleaseType | null;
+  status?: ReleaseStatus;
+  isFeatured?: boolean;
+  releaseDate?: string | null;
+  showCountdown?: boolean;
+  upc?: string | null;
+  catalogNumber?: string | null;
+  distributorName?: string | null;
+  description?: string | null;
+  presaveUrl?: string | null;
+  smartlinkUrl?: string | null;
+}
+
+export interface LinkReleaseRecordingPayload {
+  recordingId: string;
+  discNumber: number;
+  trackNumber: number;
 }
