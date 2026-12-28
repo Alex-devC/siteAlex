@@ -62,7 +62,7 @@ export interface PublicProjectCardDTO {
   displayOrder: number;
   projectCode: string;
   name: string;
-  cardDescription: string;
+  cardDescription: string | null;
   homeCardVariant: HomeCardVariant;
   musicalStylesSummary: string | null;
   languagesSummary: string | null;
@@ -81,7 +81,7 @@ export interface PublicCollectiveDTO {
   heroBadgeRight: string | null;
   heroImage: {
     url: string;
-    altText: string;
+    altText: string | null;
     originalName: string;
   } | null;
   aboutKicker: string;

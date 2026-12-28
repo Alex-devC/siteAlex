@@ -143,7 +143,22 @@ mediaRouter.get('/media/public/*', async (req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'public, max-age=300');
 
-    await pipeline(stream, res);
+    try {
+      await pipeline(stream, res);
+    } catch (streamError) {
+      const code =
+        streamError && typeof streamError === 'object' && 'code' in streamError
+          ? String((streamError as {code?: unknown}).code)
+          : '';
+      if (
+        (code === 'ERR_STREAM_PREMATURE_CLOSE' || code === 'ECONNRESET' || code === 'EPIPE') &&
+        (req.aborted || res.destroyed || res.headersSent)
+      ) {
+        stream.destroy();
+        return;
+      }
+      throw streamError;
+    }
   } catch (error) {
     next(error);
   }

@@ -95,6 +95,11 @@ async function main(): Promise<void> {
     );
   }
 
+  const existingCollective = await prisma.collectiveSettings.findUnique({
+    where: {id: SEED_COLLECTIVE.id},
+    select: {heroImageAlt: true},
+  });
+
   await prisma.collectiveSettings.upsert({
     where: {id: SEED_COLLECTIVE.id},
     update: {
@@ -106,6 +111,9 @@ async function main(): Promise<void> {
       heroBadgeLeft: SEED_COLLECTIVE.heroBadgeLeft,
       heroBadgeRight: SEED_COLLECTIVE.heroBadgeRight,
       heroImageId,
+      ...(existingCollective?.heroImageAlt === null
+        ? {heroImageAlt: SEED_COLLECTIVE.heroImageAlt}
+        : {}),
       aboutKicker: SEED_COLLECTIVE.aboutKicker,
       aboutTitle: SEED_COLLECTIVE.aboutTitle,
       aboutDescription: SEED_COLLECTIVE.aboutDescription,
@@ -123,6 +131,7 @@ async function main(): Promise<void> {
       heroBadgeLeft: SEED_COLLECTIVE.heroBadgeLeft,
       heroBadgeRight: SEED_COLLECTIVE.heroBadgeRight,
       heroImageId,
+      heroImageAlt: SEED_COLLECTIVE.heroImageAlt,
       aboutKicker: SEED_COLLECTIVE.aboutKicker,
       aboutTitle: SEED_COLLECTIVE.aboutTitle,
       aboutDescription: SEED_COLLECTIVE.aboutDescription,
@@ -135,6 +144,11 @@ async function main(): Promise<void> {
   for (const projectData of SEED_PROJECTS) {
     console.log(`[Seed] Projeto: ${projectData.name} (${projectData.slug})`);
 
+    const existingProject = await prisma.project.findUnique({
+      where: {slug: projectData.slug},
+      select: {cardDescription: true},
+    });
+
     const project = await prisma.project.upsert({
       where: {slug: projectData.slug},
       update: {
@@ -143,6 +157,9 @@ async function main(): Promise<void> {
         name: projectData.name,
         pageTitle: projectData.pageTitle,
         tagline: projectData.tagline,
+        ...(existingProject?.cardDescription === null
+          ? {cardDescription: projectData.cardDescription}
+          : {}),
         homeCardVariant: projectData.homeCardVariant,
         aboutBadge: projectData.aboutBadge,
         aboutHeadline: projectData.aboutHeadline,
@@ -171,6 +188,7 @@ async function main(): Promise<void> {
         name: projectData.name,
         pageTitle: projectData.pageTitle,
         tagline: projectData.tagline,
+        cardDescription: projectData.cardDescription,
         homeCardVariant: projectData.homeCardVariant,
         aboutBadge: projectData.aboutBadge,
         aboutHeadline: projectData.aboutHeadline,

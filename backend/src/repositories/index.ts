@@ -1,6 +1,6 @@
 import {getEnv, requireDatabaseUrl} from '../config/env.js';
 import {getPrismaClient} from '../db/prisma.js';
-import {SEED_COLLECTIVE, SEED_PROJECTS, type ThemeTokens} from '../db/seedData.js';
+import type {ThemeTokens} from '../db/seedData.js';
 import {isPublicRelativePath} from '../storage/storagePaths.js';
 import {buildPublicProjectCatalogView} from './publicCatalogMapper.js';
 import type {
@@ -56,7 +56,7 @@ export class PrismaPublicRepository implements PublicDataRepository {
         settings.heroImage && heroUrl
           ? {
               url: heroUrl,
-              altText: SEED_COLLECTIVE.heroImageAlt,
+              altText: settings.heroImageAlt,
               originalName: settings.heroImage.originalName,
             }
           : null,
@@ -85,14 +85,13 @@ export class PrismaPublicRepository implements PublicDataRepository {
     });
 
     return rows.map((row) => {
-      const seedMatch = SEED_PROJECTS.find((s) => s.slug === row.slug);
       const tokens = row.theme?.tokensJson as unknown as ThemeTokens | undefined;
       return {
         slug: row.slug,
         displayOrder: row.displayOrder,
         projectCode: row.projectCode,
         name: row.name,
-        cardDescription: seedMatch?.cardDescription ?? 'Espaço reservado para descrição do projeto.',
+        cardDescription: row.cardDescription,
         homeCardVariant: row.homeCardVariant,
         musicalStylesSummary: row.musicalStylesSummary,
         languagesSummary: row.languagesSummary,

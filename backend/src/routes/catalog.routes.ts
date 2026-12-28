@@ -134,21 +134,37 @@ async function streamAudioWithRange(
     return;
   }
 
+  const pipeAudio = async (stream: fs.ReadStream): Promise<void> => {
+    try {
+      await pipeline(stream, res);
+    } catch (streamError) {
+      const code =
+        streamError && typeof streamError === 'object' && 'code' in streamError
+          ? String((streamError as {code?: unknown}).code)
+          : '';
+      if (
+        (code === 'ERR_STREAM_PREMATURE_CLOSE' || code === 'ECONNRESET' || code === 'EPIPE') &&
+        (req.aborted || res.destroyed || res.headersSent)
+      ) {
+        stream.destroy();
+        return;
+      }
+      throw streamError;
+    }
+  };
+
   if (parsedRange) {
     const chunkSize = parsedRange.end - parsedRange.start + 1;
     res.status(206);
     res.setHeader('Content-Range', `bytes ${parsedRange.start}-${parsedRange.end}/${stats.size}`);
     res.setHeader('Content-Length', String(chunkSize));
-    await pipeline(
-      fs.createReadStream(realPath, {start: parsedRange.start, end: parsedRange.end}),
-      res
-    );
+    await pipeAudio(fs.createReadStream(realPath, {start: parsedRange.start, end: parsedRange.end}));
     return;
   }
 
   res.status(200);
   res.setHeader('Content-Length', String(stats.size));
-  await pipeline(fs.createReadStream(realPath), res);
+  await pipeAudio(fs.createReadStream(realPath));
 }
 
 function resolveRecordingAudioDestination(track: {

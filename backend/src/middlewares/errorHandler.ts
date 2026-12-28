@@ -30,10 +30,30 @@ export function notFoundHandler(req: Request, res: Response): void {
 
 export function errorHandler(
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
-  _next: NextFunction
+  next: NextFunction
 ): void {
+  const errCodeRaw =
+    err && typeof err === 'object' && 'code' in err ? String((err as {code?: unknown}).code) : '';
+  const isClientAbort =
+    (errCodeRaw === 'ERR_STREAM_PREMATURE_CLOSE' ||
+      errCodeRaw === 'ECONNRESET' ||
+      errCodeRaw === 'EPIPE') &&
+    (res.headersSent || req.aborted || res.destroyed);
+
+  if (isClientAbort) {
+    if (!res.writableEnded) {
+      res.destroy();
+    }
+    return;
+  }
+
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+
   const isProd = (() => {
     try {
       return getEnv().NODE_ENV === 'production';

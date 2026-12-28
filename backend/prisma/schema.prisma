@@ -203,6 +203,7 @@ model CollectiveSettings {
   heroBadgeRight  String?
   heroImageId     String?
   heroImage       MediaAsset? @relation("CollectiveHeroImage", fields: [heroImageId], references: [id], onDelete: SetNull)
+  heroImageAlt    String?     @db.Text
   aboutKicker     String
   aboutTitle      String
   aboutDescription String     @db.Text
@@ -224,6 +225,7 @@ model Project {
   name                   String
   pageTitle              String
   tagline                String          @db.Text
+  cardDescription        String?         @db.Text
   homeCardVariant        HomeCardVariant @default(FULL_SPLIT_DARK)
   aboutBadge             String
   aboutHeadline          String
