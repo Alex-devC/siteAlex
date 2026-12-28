@@ -7,6 +7,10 @@
  * NÃO é usado em produção (produção exige DATABASE_URL e PrismaCatalogRepository).
  */
 import crypto from 'node:crypto';
+import {
+  getMemoryMediaAssetSyncForTests,
+  resolvePublicAssetUrl,
+} from '../media/mediaAssetRegistry.js';
 import {AppError} from '../middlewares/errorHandler.js';
 import type {
   AddContributorData,
@@ -416,10 +420,23 @@ export class InMemoryCatalogRepository implements CatalogRepository {
           },
         ];
       });
+    const cover = rel.coverAssetId ? getMemoryMediaAssetSyncForTests(rel.coverAssetId) : null;
     return {
       ...rel,
       project: this.projects.get(rel.projectId) ?? null,
       releaseDate: rel.releaseDate ? rel.releaseDate.toISOString() : null,
+      coverAsset: cover
+        ? {
+            id: cover.id,
+            originalName: cover.originalName,
+            relativePath: cover.relativePath,
+            mimeType: cover.mimeType,
+            width: cover.width,
+            height: cover.height,
+            sizeBytes: cover.sizeBytes,
+            publicUrl: resolvePublicAssetUrl(cover.relativePath, cover.visibility),
+          }
+        : null,
       recordings,
       createdAt: rel.createdAt.toISOString(),
       updatedAt: rel.updatedAt.toISOString(),

@@ -7,6 +7,7 @@ import {
   Eye,
   Pencil,
   Plus,
+  Rocket,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -210,20 +211,36 @@ export function CatalogListPage({
       subtitle="Músicas principais e versões derivadas agrupadas por projeto musical. Expanda uma música principal para visualizar suas versões."
       onNavigate={onNavigate}
       actions={
-        <button
-          type="button"
-          onClick={() =>
-            onNavigate(
-              selectedProjectId
-                ? `/config/catalogo/novo?projectId=${encodeURIComponent(selectedProjectId)}`
-                : '/config/catalogo/novo'
-            )
-          }
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-signal text-signal-ink font-mono text-xs font-bold uppercase tracking-widest cursor-pointer hover:opacity-90 transition-opacity"
-        >
-          <Plus className="w-4 h-4" />
-          Nova música
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              onNavigate(
+                selectedProjectId
+                  ? `/config/catalogo/novo?projectId=${encodeURIComponent(selectedProjectId)}`
+                  : '/config/catalogo/novo'
+              )
+            }
+            className="inline-flex items-center gap-2 px-3 py-2.5 border border-graphite-border text-light-ink-muted hover:text-light-ink hover:border-light-ink font-mono text-xs uppercase tracking-widest cursor-pointer transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Nova faixa simples
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onNavigate(
+                selectedProjectId
+                  ? `/config/publicar?projectId=${encodeURIComponent(selectedProjectId)}`
+                  : '/config/publicar'
+              )
+            }
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-signal text-signal-ink font-mono text-xs font-bold uppercase tracking-widest cursor-pointer hover:opacity-90 transition-opacity"
+          >
+            <Rocket className="w-4 h-4" />
+            Cadastrar e publicar música
+          </button>
+        </div>
       }
     >
       <div className="flex flex-col gap-6">

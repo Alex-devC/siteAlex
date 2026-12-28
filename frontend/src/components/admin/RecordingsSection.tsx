@@ -2,20 +2,28 @@ import {useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEve
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
   Disc3,
   FileAudio,
+  Image as ImageIcon,
+  Loader2,
   Lock,
   Pencil,
   Plus,
   RefreshCw,
+  Sparkles,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import {
+  analyzeRecordingAudio,
+  applyRecordingDuration,
   createCatalogRecording,
   deleteCatalogRecording,
   deleteRecordingAudio,
+  discardStagedAsset,
+  extractRecordingCover,
   fetchRecordingAudioMeta,
   fetchUploadLimits,
   formatApiErrorDetails,
@@ -25,6 +33,7 @@ import {
 } from '../../api/catalog';
 import {ApiClientError} from '../../api/client';
 import type {
+  RecordingAudioAnalysisDTO,
   RecordingAudioMetaDTO,
   RecordingDTO,
   RecordingStatus,
@@ -112,6 +121,12 @@ function RecordingAudioPanel({recording, track, limits, onChanged}: RecordingAud
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [audioVersion, setAudioVersion] = useState<string>(() => recording.updatedAt);
+  const [analysis, setAnalysis] = useState<RecordingAudioAnalysisDTO | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [applyingDuration, setApplyingDuration] = useState(false);
+  const [extractingCover, setExtractingCover] = useState(false);
+  const [selectedReleaseForCover, setSelectedReleaseForCover] = useState('');
+  const stagedCoverIdRef = useRef<string | null>(null);
 
   const allowedExtensions = limits?.allowedAudioExtensions ?? [
     '.mp3',
@@ -146,8 +161,110 @@ function RecordingAudioPanel({recording, track, limits, onChanged}: RecordingAud
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      if (stagedCoverIdRef.current) {
+        void discardStagedAsset(stagedCoverIdRef.current).catch(() => {});
+        stagedCoverIdRef.current = null;
+      }
     };
   }, []);
+
+  const handleAnalyzeAudio = async () => {
+    setAnalyzing(true);
+    setErrorMsg(null);
+    if (stagedCoverIdRef.current) {
+      void discardStagedAsset(stagedCoverIdRef.current).catch(() => {});
+      stagedCoverIdRef.current = null;
+    }
+    try {
+      const result = await analyzeRecordingAudio(recording.id, true);
+      setAnalysis(result);
+      stagedCoverIdRef.current = result.embeddedCoverInfo?.stagingId ?? null;
+      if (result.linkedReleases.length > 0) {
+        setSelectedReleaseForCover(result.linkedReleases[0].releaseId);
+      } else {
+        setSelectedReleaseForCover('');
+      }
+    } catch (err) {
+      setErrorMsg(formatApiErrorDetails(err));
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const handleApplyDetectedDuration = async () => {
+    if (!analysis?.metadata.durationSeconds) return;
+    setApplyingDuration(true);
+    setErrorMsg(null);
+    try {
+      const result = await applyRecordingDuration(recording.id, {
+        onlyIfNull: true,
+        applyToTrack: true,
+        applyToRecording: true,
+        applyToMediaAsset: true,
+      });
+      setMeta(result.audioAsset);
+      setAnalysis((prev) =>
+        prev
+          ? {
+              ...prev,
+              currentDurations: {
+                trackDurationSeconds: result.track.durationSeconds,
+                recordingDurationSeconds: result.recording.durationSeconds,
+                mediaAssetDurationSeconds: result.audioAsset.durationSeconds ?? null,
+              },
+            }
+          : null
+      );
+      const updatedTargets: string[] = [];
+      if (result.updatedTrack) updatedTargets.push('faixa');
+      if (result.updatedRecording) updatedTargets.push('gravação');
+      if (result.updatedMediaAsset) updatedTargets.push('arquivo de mídia');
+      const summary =
+        updatedTargets.length > 0
+          ? `Duração ${formatDuration(result.detectedDurationSeconds)} preenchida em: ${updatedTargets.join(', ')}. ISRC e arquivo original preservados.`
+          : 'Todos os registros já possuíam duração preenchida. Nenhuma alteração foi realizada.';
+      await onChanged(summary);
+    } catch (err) {
+      setErrorMsg(formatApiErrorDetails(err));
+    } finally {
+      setApplyingDuration(false);
+    }
+  };
+
+  const handleExtractCoverToRelease = async () => {
+    if (!selectedReleaseForCover) {
+      setErrorMsg('Selecione o lançamento que receberá a capa extraída.');
+      return;
+    }
+    setExtractingCover(true);
+    setErrorMsg(null);
+    try {
+      const result = await extractRecordingCover(recording.id, {
+        releaseId: selectedReleaseForCover,
+        overwrite: false,
+      });
+      const releaseIdUsed = result.release?.id ?? selectedReleaseForCover;
+      setAnalysis((prev) =>
+        prev
+          ? {
+              ...prev,
+              linkedReleases: prev.linkedReleases.map((rel) =>
+                rel.releaseId === releaseIdUsed
+                  ? {...rel, coverAssetId: result.coverAsset.id}
+                  : rel
+              ),
+            }
+          : null
+      );
+      await onChanged(
+        `Capa extraída e vinculada ao lançamento "${result.release?.title ?? 'selecionado'}".`
+      );
+    } catch (err) {
+      setErrorMsg(formatApiErrorDetails(err));
+    } finally {
+      setExtractingCover(false);
+    }
+  };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     setErrorMsg(null);
@@ -314,6 +431,219 @@ function RecordingAudioPanel({recording, track, limits, onChanged}: RecordingAud
           >
             Seu navegador não suporta reprodução de áudio HTML5.
           </audio>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-graphite-border">
+            <span className="font-mono text-[10px] text-light-ink-muted">
+              Duração no arquivo:{' '}
+              <strong className="text-light-ink">
+                {meta.durationSeconds ? formatDuration(meta.durationSeconds) : 'Não extraída'}
+              </strong>
+            </span>
+            <button
+              type="button"
+              disabled={analyzing}
+              onClick={() => void handleAnalyzeAudio()}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-graphite-border font-mono text-[10px] uppercase tracking-widest text-light-ink hover:border-signal hover:text-signal cursor-pointer disabled:opacity-50"
+            >
+              {analyzing ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Sparkles className="w-3 h-3 text-signal" />
+              )}
+              {analyzing ? 'Analisando...' : 'Analisar áudio armazenado'}
+            </button>
+          </div>
+
+          {analysis && (
+            <div className="border border-graphite-border bg-graphite p-3 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-signal">
+                  Resultado da análise (somente leitura)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (stagedCoverIdRef.current) {
+                      void discardStagedAsset(stagedCoverIdRef.current).catch(() => {});
+                      stagedCoverIdRef.current = null;
+                    }
+                    setAnalysis(null);
+                  }}
+                  className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted hover:text-light-ink cursor-pointer"
+                >
+                  Fechar
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
+                <div>
+                  <span className="block text-[9px] uppercase tracking-widest text-light-ink-muted">
+                    Codec
+                  </span>
+                  <span className="text-light-ink">
+                    {analysis.metadata.codec ?? analysis.metadata.container ?? '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[9px] uppercase tracking-widest text-light-ink-muted">
+                    Duração real
+                  </span>
+                  <span className="text-light-ink">
+                    {formatDuration(analysis.metadata.durationSeconds)}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[9px] uppercase tracking-widest text-light-ink-muted">
+                    Bitrate
+                  </span>
+                  <span className="text-light-ink">
+                    {analysis.metadata.bitrateKbps
+                      ? `${analysis.metadata.bitrateKbps} kbps`
+                      : '—'}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[9px] uppercase tracking-widest text-light-ink-muted">
+                    Sample rate
+                  </span>
+                  <span className="text-light-ink">
+                    {analysis.metadata.sampleRateHz
+                      ? `${analysis.metadata.sampleRateHz} Hz`
+                      : '—'}
+                  </span>
+                </div>
+              </div>
+
+              {(analysis.metadata.tags.title || analysis.metadata.tags.artist) && (
+                <div className="text-[11px] text-light-ink-muted border-t border-graphite-border pt-2 flex flex-col gap-0.5">
+                  <span className="font-mono text-[9px] uppercase tracking-widest">
+                    Tags ID3 detectadas (apenas consulta — não sobrescreve o cadastro)
+                  </span>
+                  {analysis.metadata.tags.title && (
+                    <span>
+                      Título no arquivo:{' '}
+                      <strong className="text-light-ink">{analysis.metadata.tags.title}</strong>
+                    </span>
+                  )}
+                  {analysis.metadata.tags.artist && (
+                    <span>
+                      Artista no arquivo:{' '}
+                      <strong className="text-light-ink">{analysis.metadata.tags.artist}</strong>
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* Duração no banco vs detectada */}
+              {analysis.metadata.durationSeconds !== null && (
+                <div className="border-t border-graphite-border pt-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-mono text-[10px] text-light-ink-muted flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-signal" />
+                      Faixa: {formatDuration(analysis.currentDurations.trackDurationSeconds)}
+                    </span>
+                    <span>
+                      Gravação: {formatDuration(analysis.currentDurations.recordingDurationSeconds)}
+                    </span>
+                    <span>
+                      Mídia: {formatDuration(analysis.currentDurations.mediaAssetDurationSeconds)}
+                    </span>
+                  </div>
+                  {(analysis.currentDurations.trackDurationSeconds === null ||
+                    analysis.currentDurations.recordingDurationSeconds === null ||
+                    analysis.currentDurations.mediaAssetDurationSeconds === null) && (
+                    <button
+                      type="button"
+                      disabled={applyingDuration}
+                      onClick={() => void handleApplyDetectedDuration()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-signal text-signal-ink font-mono text-[10px] font-bold uppercase tracking-widest cursor-pointer hover:opacity-90 disabled:opacity-50"
+                    >
+                      {applyingDuration ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-3 h-3" />
+                      )}
+                      {applyingDuration ? 'Preenchendo...' : 'Preencher duração detectada'}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Capa embutida APIC */}
+              <div className="border-t border-graphite-border pt-2">
+                {analysis.hasEmbeddedCover && analysis.embeddedCoverInfo ? (
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                    {analysis.embeddedCoverInfo.previewUrl && (
+                      <img
+                        src={analysis.embeddedCoverInfo.previewUrl}
+                        alt="Capa embutida no arquivo de áudio"
+                        className="w-16 h-16 object-cover border border-graphite-border shrink-0"
+                      />
+                    )}
+                    <div className="flex flex-col gap-1.5 min-w-0 flex-1">
+                      <span className="font-mono text-[10px] uppercase tracking-widest text-emerald-300 inline-flex items-center gap-1">
+                        <ImageIcon className="w-3 h-3" />
+                        Capa embutida detectada (ID3/APIC)
+                      </span>
+                      <span className="font-mono text-[10px] text-light-ink-muted">
+                        {analysis.embeddedCoverInfo.mimeType} ·{' '}
+                        {formatFileSize(analysis.embeddedCoverInfo.sizeBytes)}
+                        {analysis.embeddedCoverInfo.width && analysis.embeddedCoverInfo.height
+                          ? ` · ${analysis.embeddedCoverInfo.width}×${analysis.embeddedCoverInfo.height}px`
+                          : ''}
+                      </span>
+                      {analysis.linkedReleases.length > 0 ? (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          {analysis.linkedReleases.length > 1 && (
+                            <select
+                              value={selectedReleaseForCover}
+                              onChange={(e) => setSelectedReleaseForCover(e.target.value)}
+                              className="bg-graphite-elevated border border-graphite-border px-2 py-1 text-[11px] text-light-ink focus:outline-none focus:border-signal"
+                            >
+                              {analysis.linkedReleases.map((rel) => (
+                                <option key={rel.releaseId} value={rel.releaseId}>
+                                  {rel.title}
+                                  {rel.coverAssetId ? ' (já possui capa)' : ' (sem capa)'}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          <button
+                            type="button"
+                            disabled={extractingCover || !selectedReleaseForCover}
+                            onClick={() => void handleExtractCoverToRelease()}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 border border-signal text-signal font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-signal/10 cursor-pointer disabled:opacity-50"
+                          >
+                            {extractingCover ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <ImageIcon className="w-3 h-3" />
+                            )}
+                            {extractingCover
+                              ? 'Extraindo...'
+                              : analysis.linkedReleases.length === 1
+                                ? `Extrair capa para "${analysis.linkedReleases[0].title}"`
+                                : 'Extrair capa para o lançamento'}
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="font-mono text-[10px] text-light-ink-muted">
+                          Esta gravação ainda não está vinculada a nenhum lançamento para receber a
+                          capa.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="font-mono text-[10px] text-light-ink-muted">
+                    {analysis.metadata.embeddedCoverIssue
+                      ? `Capa embutida indisponível: ${analysis.metadata.embeddedCoverIssue}`
+                      : 'Nenhuma capa embutida (ID3/APIC) encontrada neste arquivo de áudio.'}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
 
           {(!track.allowLocalPlayback || track.accessLevel !== 'PUBLIC' || track.status !== 'PUBLISHED') && (
             <p className="font-mono text-[10px] text-amber-300 leading-relaxed">

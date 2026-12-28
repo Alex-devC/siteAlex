@@ -6,10 +6,16 @@ import type {
   CreateTrackPayload,
   ExternalPlatformDTO,
   ExternalPublicationDTO,
+  IntegratedPublishPayload,
+  IntegratedPublishResultDTO,
   LinkReleaseRecordingPayload,
+  PublicImageLibraryItemDTO,
+  RecordingAudioAnalysisDTO,
   RecordingAudioMetaDTO,
   RecordingDTO,
   ReleaseDTO,
+  StagedAudioResultDTO,
+  StagedCoverDTO,
   TrackDTO,
   TrackFilterParams,
   UpdateRecordingPayload,
@@ -339,4 +345,233 @@ export function unlinkReleaseRecording(releaseId: string, recordingId: string): 
 
 export function fetchCatalogPublications(): Promise<ExternalPublicationDTO[]> {
   return catalogRequest<ExternalPublicationDTO[]>('/publications');
+}
+
+// --- Biblioteca de Imagens Públicas ---
+export function fetchLibraryImages(projectId?: string): Promise<PublicImageLibraryItemDTO[]> {
+  const qs = projectId ? `?projectId=${encodeURIComponent(projectId)}` : '';
+  return catalogRequest<PublicImageLibraryItemDTO[]>(`/media/images${qs}`);
+}
+
+// --- Fluxo integrado: Staging temporário e publicação atômica ---
+export function stageWizardAudio(
+  file: File,
+  options: {
+    projectId?: string;
+    accessLevel?: 'PUBLIC' | 'DJ_ONLY' | 'RESTRICTED';
+    allowLocalPlayback?: boolean;
+    onProgress?: (percent: number) => void;
+    signal?: AbortSignal;
+  } = {}
+): Promise<StagedAudioResultDTO> {
+  const qs = new URLSearchParams();
+  if (options.projectId) qs.set('projectId', options.projectId);
+  if (options.accessLevel) qs.set('accessLevel', options.accessLevel);
+  if (options.allowLocalPlayback) qs.set('allowLocalPlayback', 'true');
+  const query = qs.toString();
+  const url = `${clientEnv.apiBaseUrl}/catalog/wizard/stage-audio${query ? `?${query}` : ''}`;
+
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
+
+    const onAbort = () => {
+      xhr.abort();
+      reject(new ApiClientError(0, 'UPLOAD_ABORTED', 'Envio cancelado pelo usuário.'));
+    };
+
+    if (options.signal) {
+      if (options.signal.aborted) {
+        onAbort();
+        return;
+      }
+      options.signal.addEventListener('abort', onAbort, {once: true});
+    }
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && options.onProgress) {
+        options.onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+
+    xhr.onerror = () => {
+      options.signal?.removeEventListener('abort', onAbort);
+      reject(
+        new ApiClientError(
+          0,
+          'NETWORK_ERROR',
+          'Falha de rede durante o envio do arquivo de áudio. Tente novamente.'
+        )
+      );
+    };
+
+    xhr.onload = () => {
+      options.signal?.removeEventListener('abort', onAbort);
+      let parsedBody: {
+        data?: StagedAudioResultDTO;
+        error?: {code?: string; message?: string; details?: unknown};
+      } | null = null;
+      try {
+        parsedBody = JSON.parse(xhr.responseText);
+      } catch {
+        parsedBody = null;
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && parsedBody?.data) {
+        options.onProgress?.(100);
+        resolve(parsedBody.data);
+        return;
+      }
+      reject(
+        new ApiClientError(
+          xhr.status,
+          parsedBody?.error?.code ?? 'UPLOAD_FAILED',
+          parsedBody?.error?.message ?? 'Não foi possível analisar o arquivo de áudio.',
+          parsedBody?.error?.details
+        )
+      );
+    };
+
+    xhr.send(file);
+  });
+}
+
+export async function stageWizardCover(file: File): Promise<StagedCoverDTO> {
+  const url = `${clientEnv.apiBaseUrl}/catalog/wizard/stage-cover`;
+  const response = await fetch(url, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': file.type || 'application/octet-stream',
+      'X-File-Name': encodeURIComponent(file.name),
+    },
+    body: file,
+  });
+
+  if (!response.ok) {
+    let errorBody: ApiErrorBody | null = null;
+    try {
+      errorBody = (await response.json()) as ApiErrorBody;
+    } catch {
+      errorBody = null;
+    }
+    throw new ApiClientError(
+      response.status,
+      errorBody?.error?.code ?? 'COVER_UPLOAD_FAILED',
+      errorBody?.error?.message ?? 'Não foi possível enviar a imagem de capa.',
+      errorBody?.error?.details
+    );
+  }
+  const payload = (await response.json()) as {data: StagedCoverDTO};
+  return payload.data;
+}
+
+export function discardStagedAsset(stagingId: string): Promise<void> {
+  return catalogRequest<void>(`/wizard/staging/${encodeURIComponent(stagingId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function publishIntegratedTrack(
+  payload: IntegratedPublishPayload
+): Promise<IntegratedPublishResultDTO> {
+  return catalogRequest<IntegratedPublishResultDTO>('/wizard/publish', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+// --- Análise de áudio armazenado, duração e capa ---
+export function analyzeRecordingAudio(
+  recordingId: string,
+  stageCover = true
+): Promise<RecordingAudioAnalysisDTO> {
+  const qs = stageCover ? '?stageCover=true' : '';
+  return catalogRequest<RecordingAudioAnalysisDTO>(
+    `/recordings/${encodeURIComponent(recordingId)}/analyze${qs}`
+  );
+}
+
+export function applyRecordingDuration(
+  recordingId: string,
+  options: {
+    onlyIfNull?: boolean;
+    applyToTrack?: boolean;
+    applyToRecording?: boolean;
+    applyToMediaAsset?: boolean;
+  } = {}
+): Promise<{
+  detectedDurationSeconds: number;
+  updatedTrack: boolean;
+  updatedRecording: boolean;
+  updatedMediaAsset: boolean;
+  track: TrackDTO;
+  recording: RecordingDTO;
+  audioAsset: RecordingAudioMetaDTO;
+}> {
+  return catalogRequest(`/recordings/${encodeURIComponent(recordingId)}/apply-duration`, {
+    method: 'POST',
+    body: JSON.stringify(options),
+  });
+}
+
+export function extractRecordingCover(
+  recordingId: string,
+  options: {releaseId?: string; overwrite?: boolean} = {}
+): Promise<{
+  coverAsset: RecordingAudioMetaDTO & {publicUrl: string | null};
+  release: ReleaseDTO | null;
+}> {
+  return catalogRequest(`/recordings/${encodeURIComponent(recordingId)}/extract-cover`, {
+    method: 'POST',
+    body: JSON.stringify(options),
+  });
+}
+
+export async function uploadReleaseCover(
+  releaseId: string,
+  file: File,
+  overwrite = false
+): Promise<{
+  coverAsset: RecordingAudioMetaDTO & {publicUrl: string | null};
+  release: ReleaseDTO;
+}> {
+  const url = `${clientEnv.apiBaseUrl}/catalog/releases/${encodeURIComponent(releaseId)}/cover`;
+  const response = await fetch(url, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': file.type || 'application/octet-stream',
+      'X-File-Name': encodeURIComponent(file.name),
+      ...(overwrite ? {'X-Overwrite': 'true'} : {}),
+    },
+    body: file,
+  });
+
+  if (!response.ok) {
+    let errorBody: ApiErrorBody | null = null;
+    try {
+      errorBody = (await response.json()) as ApiErrorBody;
+    } catch {
+      errorBody = null;
+    }
+    throw new ApiClientError(
+      response.status,
+      errorBody?.error?.code ?? 'COVER_UPLOAD_FAILED',
+      errorBody?.error?.message ?? 'Não foi possível enviar a capa do lançamento.',
+      errorBody?.error?.details
+    );
+  }
+  const payload = (await response.json()) as {
+    data: {
+      coverAsset: RecordingAudioMetaDTO & {publicUrl: string | null};
+      release: ReleaseDTO;
+    };
+  };
+  return payload.data;
 }

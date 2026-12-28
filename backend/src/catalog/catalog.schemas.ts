@@ -302,3 +302,118 @@ export const createExternalPublicationSchema = z.object({
 });
 
 export const updateExternalPublicationSchema = createExternalPublicationSchema.partial();
+
+// --- Fluxo integrado: Cadastrar e publicar música ---
+const stagingIdSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    'Identificador temporário inválido.'
+  );
+
+export const integratedPublishSchema = z.object({
+  track: z.discriminatedUnion('mode', [
+    z.object({
+      mode: z.literal('existing'),
+      trackId: z.string().trim().min(1, 'Selecione a música ou versão existente.'),
+    }),
+    z.object({
+      mode: z.literal('create'),
+      projectId: z.string().trim().min(1, 'Selecione o projeto musical.'),
+      workId: z.string().trim().min(1).nullable().optional(),
+      trackType: trackTypeEnum.default('PRIMARY'),
+      parentTrackId: z.string().trim().min(1).nullable().optional(),
+      versionTypeId: z.string().trim().min(1).nullable().optional(),
+      sortOrder: z.number().int().min(0).max(9999).optional(),
+      title: z.string().trim().min(1, 'Informe o título da música ou versão.').max(200),
+      versionLabel: nullableTrimmedText(120),
+      description: nullableTrimmedText(2000),
+      releaseDate: nullableIsoDate,
+      status: trackStatusEnum.default('DRAFT'),
+      accessLevel: contentAccessLevelEnum.default('RESTRICTED'),
+      allowLocalPlayback: z.boolean().default(false),
+      allowDownload: z.boolean().default(false),
+    }),
+  ]),
+  audio: z
+    .object({
+      stagingId: stagingIdSchema.nullable().optional(),
+      overwrite: z.boolean().optional(),
+    })
+    .optional(),
+  recording: z.discriminatedUnion('mode', [
+    z.object({
+      mode: z.literal('skip'),
+    }),
+    z.object({
+      mode: z.literal('existing'),
+      recordingId: z.string().trim().min(1, 'Selecione a gravação existente.'),
+    }),
+    z.object({
+      mode: z.literal('create'),
+      title: z.string().trim().min(1, 'Informe o título da gravação.').max(200),
+      isrc: nullableIsrc,
+      recordedAt: nullableIsoDate,
+      status: recordingStatusEnum.default('DRAFT'),
+      notes: nullableTrimmedText(2000),
+    }),
+  ]),
+  cover: z
+    .discriminatedUnion('mode', [
+      z.object({mode: z.literal('none')}),
+      z.object({
+        mode: z.literal('staged'),
+        stagingId: stagingIdSchema,
+        overwrite: z.boolean().optional(),
+      }),
+      z.object({
+        mode: z.literal('library'),
+        mediaAssetId: z.string().trim().min(1, 'Selecione uma imagem da biblioteca.'),
+      }),
+    ])
+    .default({mode: 'none'}),
+  release: z.discriminatedUnion('mode', [
+    z.object({mode: z.literal('skip')}),
+    z.object({
+      mode: z.literal('existing'),
+      releaseId: z.string().trim().min(1, 'Selecione o lançamento existente.'),
+      discNumber: z.number().int().min(1).max(99).default(1),
+      trackNumber: z.number().int().min(1).max(999).default(1),
+      replaceCover: z.boolean().optional(),
+    }),
+    z.object({
+      mode: z.literal('create'),
+      slug: slugOptional,
+      title: z.string().trim().min(1, 'Informe o título do lançamento.').max(200),
+      releaseType: releaseTypeEnum.default('SINGLE'),
+      status: releaseStatusEnum.default('DRAFT'),
+      isFeatured: z.boolean().default(false),
+      releaseDate: nullableIsoDate,
+      showCountdown: z.boolean().default(false),
+      upc: nullableTrimmedText(32),
+      catalogNumber: nullableTrimmedText(60),
+      distributorName: nullableTrimmedText(120),
+      description: nullableTrimmedText(2000),
+      presaveUrl: nullableHttpUrl,
+      smartlinkUrl: nullableHttpUrl,
+      discNumber: z.number().int().min(1).max(99).default(1),
+      trackNumber: z.number().int().min(1).max(999).default(1),
+      extraRecordingIds: z.array(z.string().trim().min(1)).max(100).optional(),
+    }),
+  ]),
+});
+
+export type IntegratedPublishInput = z.infer<typeof integratedPublishSchema>;
+
+export const applyDurationSchema = z.object({
+  onlyIfNull: z.boolean().default(true),
+  applyToTrack: z.boolean().default(true),
+  applyToRecording: z.boolean().default(true),
+  applyToMediaAsset: z.boolean().default(true),
+});
+
+export const extractCoverSchema = z.object({
+  releaseId: z.string().trim().min(1).optional(),
+  overwrite: z.boolean().default(false),
+});

@@ -134,6 +134,17 @@ export interface TrackDTO {
   updatedAt: string;
 }
 
+export interface ReleaseCoverAssetDTO {
+  id: string;
+  originalName: string;
+  relativePath: string;
+  mimeType: string;
+  width: number | null;
+  height: number | null;
+  sizeBytes: number;
+  publicUrl: string | null;
+}
+
 export interface ReleaseDTO {
   id: string;
   projectId: string;
@@ -151,6 +162,8 @@ export interface ReleaseDTO {
   description: string | null;
   presaveUrl: string | null;
   smartlinkUrl: string | null;
+  coverAssetId: string | null;
+  coverAsset: ReleaseCoverAssetDTO | null;
   recordings: Array<{
     id: string;
     releaseId: string;
@@ -244,6 +257,9 @@ export interface RecordingAudioMetaDTO {
   extension: string;
   mimeType: string;
   sizeBytes: number;
+  width?: number | null;
+  height?: number | null;
+  durationSeconds?: number | null;
   visibility: 'PUBLIC' | 'PRIVATE_DJ' | 'ADMIN_ONLY';
   createdAt: string;
   updatedAt: string;
@@ -252,7 +268,10 @@ export interface RecordingAudioMetaDTO {
 export interface UploadLimitsDTO {
   maxUploadSizeMb: number;
   maxUploadSizeBytes: number;
+  maxCoverSizeMb?: number;
+  maxCoverSizeBytes?: number;
   allowedAudioExtensions: string[];
+  allowedImageExtensions?: string[];
 }
 
 export interface CreateReleasePayload {
@@ -269,6 +288,7 @@ export interface CreateReleasePayload {
   description?: string | null;
   presaveUrl?: string | null;
   smartlinkUrl?: string | null;
+  coverAssetId?: string | null;
 }
 
 export interface UpdateReleasePayload {
@@ -285,10 +305,187 @@ export interface UpdateReleasePayload {
   description?: string | null;
   presaveUrl?: string | null;
   smartlinkUrl?: string | null;
+  coverAssetId?: string | null;
 }
 
 export interface LinkReleaseRecordingPayload {
   recordingId: string;
   discNumber: number;
   trackNumber: number;
+}
+
+export interface PublicImageLibraryItemDTO {
+  id: string;
+  originalName: string;
+  category: string;
+  projectId: string | null;
+  relativePath: string;
+  mimeType: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  publicUrl: string;
+  createdAt: string;
+}
+
+export interface ExtractedAudioMetadataDTO {
+  container: string | null;
+  codec: string | null;
+  durationSeconds: number | null;
+  durationExactSeconds: number | null;
+  bitrateKbps: number | null;
+  sampleRateHz: number | null;
+  channels: number | null;
+  lossless: boolean | null;
+  tags: {
+    title: string | null;
+    artist: string | null;
+    album: string | null;
+    year: number | null;
+    genre: string[];
+    bpm: number | null;
+    comment: string | null;
+  };
+  embeddedCoverIssue: string | null;
+}
+
+export interface StagedCoverDTO {
+  stagingId: string;
+  source: 'embedded' | 'upload';
+  originalName: string;
+  mimeType: string;
+  extension: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  description?: string | null;
+  pictureType?: string | null;
+  previewUrl: string;
+}
+
+export interface StagedAudioResultDTO {
+  stagingId: string;
+  originalName: string;
+  extension: string;
+  mimeType: string;
+  sizeBytes: number;
+  metadata: ExtractedAudioMetadataDTO;
+  embeddedCover: StagedCoverDTO | null;
+  audioPreviewUrl: string;
+  destinationConflict: {
+    exists: boolean;
+    relativePath: string;
+    fileName: string;
+  } | null;
+}
+
+export interface RecordingAudioAnalysisDTO {
+  recordingId: string;
+  trackId: string;
+  audioAssetId: string;
+  originalName: string;
+  relativePath: string;
+  sizeBytes: number;
+  metadata: ExtractedAudioMetadataDTO;
+  hasEmbeddedCover: boolean;
+  embeddedCoverInfo: {
+    mimeType: string;
+    extension: string;
+    sizeBytes: number;
+    width: number | null;
+    height: number | null;
+    description: string | null;
+    pictureType: string | null;
+    stagingId: string | null;
+    previewUrl: string | null;
+  } | null;
+  currentDurations: {
+    trackDurationSeconds: number | null;
+    recordingDurationSeconds: number | null;
+    mediaAssetDurationSeconds: number | null;
+  };
+  linkedReleases: Array<{
+    releaseId: string;
+    title: string;
+    slug: string;
+    coverAssetId: string | null;
+  }>;
+}
+
+export interface IntegratedPublishPayload {
+  track:
+    | {mode: 'existing'; trackId: string}
+    | {
+        mode: 'create';
+        projectId: string;
+        workId?: string | null;
+        trackType: TrackType;
+        parentTrackId?: string | null;
+        versionTypeId?: string | null;
+        sortOrder?: number;
+        title: string;
+        versionLabel?: string | null;
+        description?: string | null;
+        releaseDate?: string | null;
+        status: TrackStatus;
+        accessLevel: ContentAccessLevel;
+        allowLocalPlayback: boolean;
+        allowDownload: boolean;
+      };
+  audio?: {
+    stagingId?: string | null;
+    overwrite?: boolean;
+  };
+  recording:
+    | {mode: 'skip'}
+    | {mode: 'existing'; recordingId: string}
+    | {
+        mode: 'create';
+        title: string;
+        isrc?: string | null;
+        recordedAt?: string | null;
+        status: RecordingStatus;
+        notes?: string | null;
+      };
+  cover:
+    | {mode: 'none'}
+    | {mode: 'staged'; stagingId: string; overwrite?: boolean}
+    | {mode: 'library'; mediaAssetId: string};
+  release:
+    | {mode: 'skip'}
+    | {
+        mode: 'existing';
+        releaseId: string;
+        discNumber: number;
+        trackNumber: number;
+        replaceCover?: boolean;
+      }
+    | {
+        mode: 'create';
+        slug?: string;
+        title: string;
+        releaseType: ReleaseType;
+        status: ReleaseStatus;
+        isFeatured: boolean;
+        releaseDate?: string | null;
+        showCountdown: boolean;
+        upc?: string | null;
+        catalogNumber?: string | null;
+        distributorName?: string | null;
+        description?: string | null;
+        presaveUrl?: string | null;
+        smartlinkUrl?: string | null;
+        discNumber: number;
+        trackNumber: number;
+        extraRecordingIds?: string[];
+      };
+}
+
+export interface IntegratedPublishResultDTO {
+  track: TrackDTO;
+  recording: RecordingDTO | null;
+  audioAsset: RecordingAudioMetaDTO | null;
+  coverAsset: RecordingAudioMetaDTO | null;
+  release: ReleaseDTO | null;
+  durationAppliedSeconds: number | null;
 }

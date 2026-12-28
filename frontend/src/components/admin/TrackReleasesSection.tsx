@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {Disc3, Link2, Plus, Trash2} from 'lucide-react';
+import {Disc3, Image as ImageIcon, Link2, Plus, Trash2} from 'lucide-react';
 import {
   fetchCatalogReleases,
   formatApiErrorDetails,
@@ -76,6 +76,7 @@ export function TrackReleasesSection({
             isrc: rec.isrc,
             status: fullRelease?.status ?? null,
             isFeatured: fullRelease?.isFeatured ?? false,
+            coverUrl: fullRelease?.coverAsset?.publicUrl ?? null,
           };
         })
       ),
@@ -300,24 +301,37 @@ export function TrackReleasesSection({
               key={rel.id}
               className="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
             >
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-light-ink font-semibold">{rel.releaseTitle}</span>
-                  {rel.status && (
-                    <span className="font-mono text-[10px] uppercase tracking-widest border border-graphite-border px-1.5 py-0.5 text-light-ink-muted">
-                      {RELEASE_STATUS_LABEL[rel.status]}
-                    </span>
-                  )}
-                  {rel.isFeatured && (
-                    <span className="font-mono text-[10px] uppercase tracking-widest border border-signal/60 px-1.5 py-0.5 text-signal">
-                      Destaque
-                    </span>
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 border border-graphite-border bg-graphite-elevated shrink-0 overflow-hidden flex items-center justify-center">
+                  {rel.coverUrl ? (
+                    <img
+                      src={rel.coverUrl}
+                      alt={`Capa de ${rel.releaseTitle}`}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <ImageIcon className="w-3.5 h-3.5 text-light-ink-muted/50" />
                   )}
                 </div>
-                <p className="font-mono text-[11px] text-light-ink-muted mt-0.5">
-                  Disco {rel.discNumber} · Faixa {rel.trackNumber} · {rel.recordingTitle}
-                  {rel.isrc ? ` · ISRC ${rel.isrc}` : ''}
-                </p>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-light-ink font-semibold">{rel.releaseTitle}</span>
+                    {rel.status && (
+                      <span className="font-mono text-[10px] uppercase tracking-widest border border-graphite-border px-1.5 py-0.5 text-light-ink-muted">
+                        {RELEASE_STATUS_LABEL[rel.status]}
+                      </span>
+                    )}
+                    {rel.isFeatured && (
+                      <span className="font-mono text-[10px] uppercase tracking-widest border border-signal/60 px-1.5 py-0.5 text-signal">
+                        Destaque
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-mono text-[11px] text-light-ink-muted mt-0.5">
+                    Disco {rel.discNumber} · Faixa {rel.trackNumber} · {rel.recordingTitle}
+                    {rel.isrc ? ` · ISRC ${rel.isrc}` : ''}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"

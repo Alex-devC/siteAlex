@@ -38,6 +38,7 @@
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
     "lucide-react": "^0.546.0",
+    "music-metadata": "^13.10.0",
     "prisma": "6.6.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",

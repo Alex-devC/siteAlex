@@ -4,6 +4,7 @@
  */
 import {Prisma} from '@prisma/client';
 import {getPrismaClient} from '../db/prisma.js';
+import {resolvePublicAssetUrl} from '../media/mediaAssetRegistry.js';
 import {AppError} from '../middlewares/errorHandler.js';
 import type {
   AddContributorData,
@@ -111,25 +112,38 @@ type PrismaPublicationRow = Prisma.ExternalPublicationGetPayload<{include: typeo
 type PrismaWorkRow = Prisma.MusicalWorkGetPayload<{
   include: {contributors: {include: typeof contributorInclude}};
 }>;
-type PrismaReleaseRow = Prisma.ReleaseGetPayload<{
-  include: {
-    project: {select: {id: true; slug: true; name: true; projectCode: true; status: true}};
-    releaseRecordings: {
-      include: {
-        recording: {
-          select: {
-            id: true;
-            trackId: true;
-            title: true;
-            isrc: true;
-            durationSeconds: true;
-            status: true;
-          };
-        };
-      };
-    };
-  };
-}>;
+const releaseInclude = {
+  project: {select: {id: true, slug: true, name: true, projectCode: true, status: true}},
+  coverAsset: {
+    select: {
+      id: true,
+      originalName: true,
+      relativePath: true,
+      mimeType: true,
+      width: true,
+      height: true,
+      sizeBytes: true,
+      visibility: true,
+    },
+  },
+  releaseRecordings: {
+    include: {
+      recording: {
+        select: {
+          id: true,
+          trackId: true,
+          title: true,
+          isrc: true,
+          durationSeconds: true,
+          status: true,
+        },
+      },
+    },
+    orderBy: [{discNumber: 'asc'}, {trackNumber: 'asc'}],
+  },
+} satisfies Prisma.ReleaseInclude;
+
+type PrismaReleaseRow = Prisma.ReleaseGetPayload<{include: typeof releaseInclude}>;
 
 function mapRecording(row: PrismaRecordingRow): RecordingDTO {
   return {
@@ -260,6 +274,21 @@ function mapRelease(row: PrismaReleaseRow): ReleaseDTO {
     presaveUrl: row.presaveUrl,
     smartlinkUrl: row.smartlinkUrl,
     coverAssetId: row.coverAssetId,
+    coverAsset: row.coverAsset
+      ? {
+          id: row.coverAsset.id,
+          originalName: row.coverAsset.originalName,
+          relativePath: row.coverAsset.relativePath,
+          mimeType: row.coverAsset.mimeType,
+          width: row.coverAsset.width ?? null,
+          height: row.coverAsset.height ?? null,
+          sizeBytes: row.coverAsset.sizeBytes,
+          publicUrl: resolvePublicAssetUrl(
+            row.coverAsset.relativePath,
+            row.coverAsset.visibility
+          ),
+        }
+      : null,
     recordings: row.releaseRecordings.map((rr) => ({
       id: rr.id,
       releaseId: rr.releaseId,
@@ -732,24 +761,7 @@ export class PrismaCatalogRepository implements CatalogRepository {
         ...(filter.projectId ? {projectId: filter.projectId} : {}),
         ...(filter.status ? {status: filter.status} : {}),
       },
-      include: {
-        project: {select: {id: true, slug: true, name: true, projectCode: true, status: true}},
-        releaseRecordings: {
-          include: {
-            recording: {
-              select: {
-                id: true,
-                trackId: true,
-                title: true,
-                isrc: true,
-                durationSeconds: true,
-                status: true,
-              },
-            },
-          },
-          orderBy: [{discNumber: 'asc'}, {trackNumber: 'asc'}],
-        },
-      },
+      include: releaseInclude,
       orderBy: {createdAt: 'desc'},
     });
     return rows.map(mapRelease);
@@ -759,24 +771,7 @@ export class PrismaCatalogRepository implements CatalogRepository {
     const prisma = getPrismaClient();
     const row = await prisma.release.findUnique({
       where: {id},
-      include: {
-        project: {select: {id: true, slug: true, name: true, projectCode: true, status: true}},
-        releaseRecordings: {
-          include: {
-            recording: {
-              select: {
-                id: true,
-                trackId: true,
-                title: true,
-                isrc: true,
-                durationSeconds: true,
-                status: true,
-              },
-            },
-          },
-          orderBy: [{discNumber: 'asc'}, {trackNumber: 'asc'}],
-        },
-      },
+      include: releaseInclude,
     });
     return row ? mapRelease(row) : null;
   }
@@ -786,23 +781,7 @@ export class PrismaCatalogRepository implements CatalogRepository {
     try {
       const row = await prisma.release.create({
         data,
-        include: {
-          project: {select: {id: true, slug: true, name: true, projectCode: true, status: true}},
-          releaseRecordings: {
-            include: {
-              recording: {
-                select: {
-                  id: true,
-                  trackId: true,
-                  title: true,
-                  isrc: true,
-                  durationSeconds: true,
-                  status: true,
-                },
-              },
-            },
-          },
-        },
+        include: releaseInclude,
       });
       return mapRelease(row);
     } catch (e) {
@@ -816,24 +795,7 @@ export class PrismaCatalogRepository implements CatalogRepository {
       const row = await prisma.release.update({
         where: {id},
         data,
-        include: {
-          project: {select: {id: true, slug: true, name: true, projectCode: true, status: true}},
-          releaseRecordings: {
-            include: {
-              recording: {
-                select: {
-                  id: true,
-                  trackId: true,
-                  title: true,
-                  isrc: true,
-                  durationSeconds: true,
-                  status: true,
-                },
-              },
-            },
-            orderBy: [{discNumber: 'asc'}, {trackNumber: 'asc'}],
-          },
-        },
+        include: releaseInclude,
       });
       return mapRelease(row);
     } catch (e) {

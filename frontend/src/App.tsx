@@ -11,6 +11,7 @@ import {
   AdminReleasesPage,
   AdminVersionTypesPage,
 } from './pages/admin/SecondaryModulesPages';
+import {PublishTrackWizardPage} from './pages/admin/PublishTrackWizardPage';
 import {TrackDetailPage} from './pages/admin/TrackDetailPage';
 import {TrackFormPage} from './pages/admin/TrackFormPage';
 import {DjNetworkPage} from './pages/DjNetworkPage';
@@ -161,6 +162,28 @@ export default function App() {
   }
   if (currentPath === '/config') {
     return <AdminDashboardPage currentPath={currentPath} onNavigate={navigate} />;
+  }
+  if (currentPath === '/config/publicar') {
+    const params = new URLSearchParams(route.search);
+    const rawType = params.get('trackType');
+    const trackType: TrackType | undefined =
+      rawType === 'DERIVED' || rawType === 'PRIMARY' ? rawType : undefined;
+    return (
+      <PublishTrackWizardPage
+        currentPath={currentPath}
+        prefill={{
+          projectId: params.get('projectId') ?? undefined,
+          trackId: params.get('trackId') ?? undefined,
+          parentTrackId: params.get('parentTrackId') ?? undefined,
+          trackType,
+        }}
+        onComplete={(trackId, msg) => {
+          setAdminFlash(msg);
+          navigate(`/config/catalogo/${trackId}`);
+        }}
+        onNavigate={navigate}
+      />
+    );
   }
   if (currentPath === '/config/projetos') {
     return <AdminProjectsPage currentPath={currentPath} onNavigate={navigate} />;

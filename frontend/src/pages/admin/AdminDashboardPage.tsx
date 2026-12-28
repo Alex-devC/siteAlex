@@ -7,6 +7,7 @@ import {
   ListMusic,
   Lock,
   Plus,
+  Rocket,
   Tags,
   Waves,
 } from 'lucide-react';
@@ -93,7 +94,7 @@ export function AdminDashboardPage({
       description: 'Gerenciar músicas principais, versões derivadas, busca por projeto, permissões e arquivamento.',
       path: '/config/catalogo',
       Icon: ListMusic,
-      status: 'Ativo · Etapa 2.2',
+      status: 'Ativo',
       highlight: true,
       metric: stats
         ? `${stats.primaryTracks} principal(is) · ${stats.derivedTracks} derivada(s)`
@@ -110,19 +111,19 @@ export function AdminDashboardPage({
     },
     {
       title: 'Gravações e ISRC',
-      description: 'Fonogramas independentes com ISRC opcional e único (sem geração nem herança automática).',
+      description: 'Fonogramas independentes com análise de áudio, duração automática, extração de capa e ISRC opcional.',
       path: '/config/gravacoes',
       Icon: Disc3,
-      status: 'Consulta · Gestão em breve',
+      status: 'Ativo',
       highlight: false,
       metric: stats ? `${stats.recordings} gravação(ões)` : '—',
     },
     {
       title: 'Lançamentos',
-      description: 'Singles, EPs, álbuns e remix packs vinculados N:N às gravações do catálogo.',
+      description: 'Singles, EPs, álbuns e remix packs com capa oficial vinculados N:N às gravações do catálogo.',
       path: '/config/lancamentos',
       Icon: Waves,
-      status: 'Consulta · Gestão em breve',
+      status: 'Ativo',
       highlight: false,
       metric: stats ? `${stats.releases} lançamento(s)` : '—',
     },
@@ -131,7 +132,7 @@ export function AdminDashboardPage({
       description: 'Distribuição e links externos vinculados individualmente a cada música ou versão.',
       path: '/config/plataformas',
       Icon: Globe,
-      status: 'Consulta · Gestão em breve',
+      status: 'Consulta ativa',
       highlight: false,
       metric: stats ? `${stats.platforms} plataforma(s) · ${stats.publications} link(s)` : '—',
     },
@@ -140,7 +141,7 @@ export function AdminDashboardPage({
       description: 'Tabela extensível de tipos de versão (Radio Edit, Extended Mix, Festival Version e outros).',
       path: '/config/tipos-de-versao',
       Icon: Tags,
-      status: 'Consulta · Gestão em breve',
+      status: 'Consulta ativa',
       highlight: false,
       metric: stats ? `${stats.versionTypes} tipo(s)` : '—',
     },
@@ -153,14 +154,24 @@ export function AdminDashboardPage({
       subtitle="Gestão do catálogo musical do coletivo com separação estrita por projeto e hierarquia entre músicas principais e versões derivadas."
       onNavigate={onNavigate}
       actions={
-        <button
-          type="button"
-          onClick={() => onNavigate('/config/catalogo/novo')}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-signal text-signal-ink font-mono text-xs font-bold uppercase tracking-widest cursor-pointer hover:opacity-90 transition-opacity"
-        >
-          <Plus className="w-4 h-4" />
-          Nova música
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('/config/catalogo/novo')}
+            className="inline-flex items-center gap-2 px-3 py-2.5 border border-graphite-border text-light-ink-muted hover:text-light-ink hover:border-light-ink font-mono text-xs uppercase tracking-widest cursor-pointer transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Cadastro avançado (somente faixa)
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('/config/publicar')}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-signal text-signal-ink font-mono text-xs font-bold uppercase tracking-widest cursor-pointer hover:opacity-90 transition-opacity"
+          >
+            <Rocket className="w-4 h-4" />
+            Cadastrar e publicar música
+          </button>
+        </div>
       }
     >
       <div className="flex flex-col gap-6">

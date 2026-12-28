@@ -242,6 +242,17 @@ export interface ReleaseRecordingDTO {
   createdAt: string;
 }
 
+export interface ReleaseCoverAssetDTO {
+  id: string;
+  originalName: string;
+  relativePath: string;
+  mimeType: string;
+  width: number | null;
+  height: number | null;
+  sizeBytes: number;
+  publicUrl: string | null;
+}
+
 export interface ReleaseDTO {
   id: string;
   projectId: string;
@@ -260,6 +271,7 @@ export interface ReleaseDTO {
   presaveUrl: string | null;
   smartlinkUrl: string | null;
   coverAssetId: string | null;
+  coverAsset: ReleaseCoverAssetDTO | null;
   recordings: ReleaseRecordingDTO[];
   createdAt: string;
   updatedAt: string;

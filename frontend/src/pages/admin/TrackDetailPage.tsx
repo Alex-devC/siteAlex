@@ -8,6 +8,7 @@ import {
   Globe,
   Pencil,
   Plus,
+  Rocket,
   Trash2,
 } from 'lucide-react';
 import {
@@ -68,6 +69,9 @@ export function TrackDetailPage({
   const [successMsg, setSuccessMsg] = useState<string | null>(flashMessage ?? null);
   const [confirmAction, setConfirmAction] = useState<'archive' | 'delete' | null>(null);
   const [busy, setBusy] = useState(false);
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'recordings' | 'versions' | 'releases' | 'publications'
+  >('overview');
 
   useEffect(() => {
     if (flashMessage) {
@@ -165,12 +169,39 @@ export function TrackDetailPage({
                       `/config/catalogo/novo?projectId=${encodeURIComponent(track.projectId)}&trackType=DERIVED&parentTrackId=${encodeURIComponent(track.id)}`
                     )
                   }
-                  className="inline-flex items-center gap-2 px-3 py-2 bg-signal text-signal-ink font-mono text-xs font-bold uppercase tracking-widest cursor-pointer hover:opacity-90"
+                  className="inline-flex items-center gap-2 px-3 py-2 font-mono text-xs uppercase tracking-widest border border-graphite-border text-light-ink hover:border-light-ink cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Nova versão
                 </button>
               )}
+              {(() => {
+                const hasLinkedRelease = track.recordings.some((r) => r.releaseLinks.length > 0);
+                if (track.recordings.length === 0 || !hasLinkedRelease) {
+                  return (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onNavigate(`/config/publicar?trackId=${encodeURIComponent(track.id)}`)
+                      }
+                      className="inline-flex items-center gap-2 px-3 py-2 bg-signal text-signal-ink font-mono text-xs font-bold uppercase tracking-widest cursor-pointer hover:opacity-90"
+                    >
+                      <Rocket className="w-3.5 h-3.5" />
+                      Completar cadastro / lançamento
+                    </button>
+                  );
+                }
+                return (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/config/lancamentos')}
+                    className="inline-flex items-center gap-2 px-3 py-2 bg-signal text-signal-ink font-mono text-xs font-bold uppercase tracking-widest cursor-pointer hover:opacity-90"
+                  >
+                    <Rocket className="w-3.5 h-3.5" />
+                    Gerenciar lançamento
+                  </button>
+                );
+              })()}
               {track.status !== 'ARCHIVED' && (
                 <button
                   type="button"
@@ -218,11 +249,91 @@ export function TrackDetailPage({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="flex flex-col gap-5">
+            {/* Faixa de resumo rápido */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="border border-graphite-border bg-graphite-elevated px-4 py-3">
+                <span className="block font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  Duração
+                </span>
+                <span className="font-mono text-sm font-bold text-light-ink mt-0.5 block">
+                  {track.durationSeconds !== null ? formatDuration(track.durationSeconds) : '—'}
+                </span>
+              </div>
+              <div className="border border-graphite-border bg-graphite-elevated px-4 py-3">
+                <span className="block font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  Gravações
+                </span>
+                <span className="font-mono text-sm font-bold text-light-ink mt-0.5 block">
+                  {track.recordings.length}
+                </span>
+              </div>
+              <div className="border border-graphite-border bg-graphite-elevated px-4 py-3">
+                <span className="block font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  Versões
+                </span>
+                <span className="font-mono text-sm font-bold text-light-ink mt-0.5 block">
+                  {track.versions?.length ?? 0}
+                </span>
+              </div>
+              <div className="border border-graphite-border bg-graphite-elevated px-4 py-3">
+                <span className="block font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">
+                  Lançamento
+                </span>
+                <span className="font-mono text-sm font-bold text-light-ink mt-0.5 block">
+                  {(() => {
+                    const count = new Set(
+                      track.recordings.flatMap((r) => r.releaseLinks.map((l) => l.releaseId))
+                    ).size;
+                    return count > 0 ? `${count} vinculado(s)` : 'Nenhum';
+                  })()}
+                </span>
+              </div>
+            </div>
+
+            {/* Navegação por abas */}
+            <div className="border-b border-graphite-border flex flex-wrap gap-1 overflow-x-auto">
+              {[
+                {id: 'overview' as const, label: 'Visão geral'},
+                {
+                  id: 'recordings' as const,
+                  label: `Gravações e Áudio (${track.recordings.length})`,
+                },
+                {id: 'versions' as const, label: `Versões (${track.versions?.length ?? 0})`},
+                {
+                  id: 'releases' as const,
+                  label: `Lançamentos (${
+                    new Set(
+                      track.recordings.flatMap((r) => r.releaseLinks.map((l) => l.releaseId))
+                    ).size
+                  })`,
+                },
+                {id: 'publications' as const, label: `Publicações (${track.publications.length})`},
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-widest border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                    activeTab === tab.id
+                      ? 'border-signal text-signal bg-graphite-elevated/60'
+                      : 'border-transparent text-light-ink-muted hover:text-light-ink'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Coluna Principal */}
             <div className="lg:col-span-8 flex flex-col gap-5">
               {/* 1. Informações Gerais */}
-              <section className="border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-4">
+              <section
+                className={`border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-4 ${
+                  activeTab !== 'overview' ? 'hidden' : ''
+                }`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-graphite-border pb-3">
                   <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-signal">
                     01 · Informações gerais
@@ -297,7 +408,11 @@ export function TrackDetailPage({
               </section>
 
               {/* 3. Música principal / música-mãe */}
-              <section className="border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-3">
+              <section
+                className={`border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-3 ${
+                  activeTab !== 'overview' && activeTab !== 'versions' ? 'hidden' : ''
+                }`}
+              >
                 <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-signal border-b border-graphite-border pb-3">
                   03 · Música principal (mãe)
                 </h2>
@@ -334,7 +449,11 @@ export function TrackDetailPage({
               </section>
 
               {/* 4. Versões relacionadas */}
-              <section className="border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-4">
+              <section
+                className={`border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-4 ${
+                  activeTab !== 'overview' && activeTab !== 'versions' ? 'hidden' : ''
+                }`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-graphite-border pb-3">
                   <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-signal">
                     04 · Versões relacionadas
@@ -395,26 +514,34 @@ export function TrackDetailPage({
               </section>
 
               {/* 5. Gravações e ISRC */}
-              <RecordingsSection
-                track={track}
-                onTrackUpdated={async (msg) => {
-                  setSuccessMsg(msg);
-                  await loadTrack();
-                }}
-              />
+              <div className={activeTab !== 'overview' && activeTab !== 'recordings' ? 'hidden' : ''}>
+                <RecordingsSection
+                  track={track}
+                  onTrackUpdated={async (msg) => {
+                    setSuccessMsg(msg);
+                    await loadTrack();
+                  }}
+                />
+              </div>
 
               {/* 6. Lançamentos */}
-              <TrackReleasesSection
-                track={track}
-                onNavigate={onNavigate}
-                onTrackUpdated={async (msg) => {
-                  setSuccessMsg(msg);
-                  await loadTrack();
-                }}
-              />
+              <div className={activeTab !== 'overview' && activeTab !== 'releases' ? 'hidden' : ''}>
+                <TrackReleasesSection
+                  track={track}
+                  onNavigate={onNavigate}
+                  onTrackUpdated={async (msg) => {
+                    setSuccessMsg(msg);
+                    await loadTrack();
+                  }}
+                />
+              </div>
 
               {/* 7. Publicações externas */}
-              <section className="border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-3">
+              <section
+                className={`border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-3 ${
+                  activeTab !== 'overview' && activeTab !== 'publications' ? 'hidden' : ''
+                }`}
+              >
                 <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-signal border-b border-graphite-border pb-3 inline-flex items-center gap-2">
                   <Globe className="w-3.5 h-3.5" />
                   07 · Publicações externas
@@ -546,6 +673,7 @@ export function TrackDetailPage({
                   <strong className="text-light-ink">05 · Gravações e ISRC</strong>.
                 </p>
               </section>
+            </div>
             </div>
           </div>
         )}

@@ -16,6 +16,7 @@ import {pipeline} from 'node:stream/promises';
 import {Router, type NextFunction, type Request, type Response} from 'express';
 import {
   addContributorSchema,
+  applyDurationSchema,
   contentAccessLevelEnum,
   createArtistSchema,
   createExternalPlatformSchema,
@@ -25,6 +26,8 @@ import {
   createReleaseSchema,
   createTrackSchema,
   createVersionTypeSchema,
+  extractCoverSchema,
+  integratedPublishSchema,
   linkReleaseRecordingSchema,
   publicationStatusEnum,
   recordingStatusEnum,
@@ -41,7 +44,17 @@ import {
   updateVersionTypeSchema,
 } from '../catalog/catalog.schemas.js';
 import {getCatalogService} from '../catalog/index.js';
+import {
+  analyzeRecordingAudio,
+  applyAnalyzedDuration,
+  checkDestinationFileExists,
+  executeIntegratedPublish,
+  extractCoverFromRecordingAudio,
+  resolveRecordingAudioDestination,
+  saveReleaseCoverBuffer,
+} from '../catalog/integratedWorkflow.service.js';
 import {getEnv} from '../config/env.js';
+import {extractAudioMetadataFromFile} from '../media/audioMetadata.js';
 import {
   ALLOWED_AUDIO_EXTENSIONS,
   AUDIO_MIME_BY_EXTENSION,
@@ -50,10 +63,26 @@ import {
   parseByteRangeHeader,
 } from '../media/audioValidation.js';
 import {
+  ALLOWED_IMAGE_EXTENSIONS,
+  MAX_COVER_SIZE_BYTES,
+  validateCoverImageBuffer,
+} from '../media/imageValidation.js';
+import {
   deleteMediaAssetMetadata,
   getMediaAssetById,
+  listPublicImageAssets,
   upsertMediaAssetMetadata,
 } from '../media/mediaAssetRegistry.js';
+import {
+  createStagedAudioFile,
+  createStagedCover,
+  getStagedAudioRecord,
+  getStagedCoverRecord,
+  removeRawTempFile,
+  removeStagedEntry,
+  saveStagedAudioRecord,
+  type StagedAudioRecord,
+} from '../media/stagingStore.js';
 import {AppError} from '../middlewares/errorHandler.js';
 import {getStorageProvider} from '../storage/index.js';
 import {
@@ -61,8 +90,6 @@ import {
   buildContentDisposition,
   resolveSafeStoragePath,
   sanitizeStorageFileName,
-  type MediaVisibility,
-  type StorageDestination,
 } from '../storage/storagePaths.js';
 
 export const catalogRouter = Router();
@@ -113,6 +140,78 @@ async function streamAudioWithRange(
   const storageRoot = getEnv().storageRootAbsolute;
   const absolutePath = resolveSafeStoragePath(storageRoot, asset.relativePath);
   const realPath = await assertContainedRealPath(storageRoot, absolutePath);
+  await streamAbsoluteFileWithRange(req, res, realPath, asset.originalName, asset.mimeType);
+}
+
+function readFileNameHeader(req: Request): string {
+  const rawFileNameHeader = req.headers['x-file-name'];
+  const rawHeaderValue = Array.isArray(rawFileNameHeader)
+    ? rawFileNameHeader[0]
+    : rawFileNameHeader;
+  if (!rawHeaderValue || !rawHeaderValue.trim()) {
+    throw new AppError('Informe o nome do arquivo no cabeçalho X-File-Name.', {
+      statusCode: 400,
+      code: 'MISSING_FILE_NAME',
+    });
+  }
+  let decodedName: string;
+  try {
+    decodedName = decodeURIComponent(rawHeaderValue.trim());
+  } catch {
+    throw new AppError('Nome de arquivo inválido.', {
+      statusCode: 400,
+      code: 'INVALID_FILE_NAME',
+    });
+  }
+  try {
+    return sanitizeStorageFileName(decodedName);
+  } catch (err) {
+    throw new AppError(
+      err instanceof Error ? err.message : 'Nome de arquivo inválido.',
+      {statusCode: 400, code: 'INVALID_FILE_NAME'}
+    );
+  }
+}
+
+async function readBoundedRequestBuffer(req: Request, maxBytes: number): Promise<Buffer> {
+  const declaredLengthRaw = req.headers['content-length'];
+  if (declaredLengthRaw !== undefined) {
+    const declaredLength = Number(declaredLengthRaw);
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      const limitMb = Math.round((maxBytes / (1024 * 1024)) * 10) / 10;
+      throw new AppError(`O arquivo excede o limite máximo de ${limitMb} MB.`, {
+        statusCode: 413,
+        code: 'COVER_TOO_LARGE',
+        details: {maxBytes},
+      });
+    }
+  }
+
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    total += buf.length;
+    if (total > maxBytes) {
+      const limitMb = Math.round((maxBytes / (1024 * 1024)) * 10) / 10;
+      throw new AppError(`O arquivo excede o limite máximo de ${limitMb} MB.`, {
+        statusCode: 413,
+        code: 'COVER_TOO_LARGE',
+        details: {maxBytes},
+      });
+    }
+    chunks.push(buf);
+  }
+  return Buffer.concat(chunks);
+}
+
+async function streamAbsoluteFileWithRange(
+  req: Request,
+  res: Response,
+  realPath: string,
+  originalName: string,
+  mimeType: string
+): Promise<void> {
   const stats = await fs.promises.stat(realPath);
   if (!stats.isFile() || stats.size <= 0) {
     throw new AppError('Arquivo de áudio não encontrado no armazenamento.', {
@@ -122,9 +221,9 @@ async function streamAudioWithRange(
   }
 
   const parsedRange = parseByteRangeHeader(req.headers.range, stats.size);
-  res.setHeader('Content-Type', asset.mimeType);
+  res.setHeader('Content-Type', mimeType);
   res.setHeader('Accept-Ranges', 'bytes');
-  res.setHeader('Content-Disposition', buildContentDisposition(asset.originalName, 'inline'));
+  res.setHeader('Content-Disposition', buildContentDisposition(originalName, 'inline'));
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'private, no-store');
 
@@ -165,30 +264,6 @@ async function streamAudioWithRange(
   res.status(200);
   res.setHeader('Content-Length', String(stats.size));
   await pipeAudio(fs.createReadStream(realPath));
-}
-
-function resolveRecordingAudioDestination(track: {
-  accessLevel: 'PUBLIC' | 'DJ_ONLY' | 'RESTRICTED';
-  allowLocalPlayback: boolean;
-  project: {slug: string} | null;
-}): {destination: StorageDestination; visibility: MediaVisibility; djSubcategory?: 'promocionais'} {
-  if (track.accessLevel === 'PUBLIC' && track.allowLocalPlayback && track.project?.slug) {
-    return {
-      destination: {category: 'musicas', projectSlug: track.project.slug},
-      visibility: 'PUBLIC',
-    };
-  }
-  if (track.accessLevel === 'DJ_ONLY') {
-    return {
-      destination: {category: 'dj-network', djSubcategory: 'promocionais'},
-      visibility: 'PRIVATE_DJ',
-      djSubcategory: 'promocionais',
-    };
-  }
-  return {
-    destination: {category: 'outros'},
-    visibility: 'ADMIN_ONLY',
-  };
 }
 
 async function cleanupOrphanAudioAsset(assetId: string, ignoredRecordingId: string): Promise<void> {
@@ -262,9 +337,292 @@ catalogAdmin.get('/upload-limits', (req, res) => {
     data: {
       maxUploadSizeMb: env.MAX_UPLOAD_SIZE_MB,
       maxUploadSizeBytes: env.MAX_UPLOAD_SIZE_MB * 1024 * 1024,
+      maxCoverSizeBytes: MAX_COVER_SIZE_BYTES,
+      maxCoverSizeMb: Math.round((MAX_COVER_SIZE_BYTES / (1024 * 1024)) * 10) / 10,
       allowedAudioExtensions: [...ALLOWED_AUDIO_EXTENSIONS],
+      allowedImageExtensions: [...ALLOWED_IMAGE_EXTENSIONS],
     },
   });
+});
+
+// --- Biblioteca de imagens públicas (para seleção de capa) ---
+catalogAdmin.get('/media/images', async (req, res, next) => {
+  try {
+    const data = await listPublicImageAssets(queryString(req.query.projectId));
+    res.status(200).json({data});
+  } catch (error) {
+    next(error);
+  }
+});
+
+// --- Fluxo integrado: Staging temporário de áudio e capa + publicação atômica ---
+catalogAdmin.post('/wizard/stage-audio', async (req, res, next) => {
+  let stagedFilePath: string | null = null;
+  let embeddedCoverId: string | null = null;
+  const storageRoot = getEnv().storageRootAbsolute;
+  try {
+    const safeOriginalName = readFileNameHeader(req);
+    const extension = getAudioExtension(safeOriginalName);
+    if (!extension) {
+      throw new AppError(
+        `Formato de áudio não suportado. Utilize: ${ALLOWED_AUDIO_EXTENSIONS.join(', ')}.`,
+        {statusCode: 400, code: 'UNSUPPORTED_AUDIO_FORMAT'}
+      );
+    }
+
+    const reqEnv = getRequestEnv(req);
+    const maxBytes = reqEnv.MAX_UPLOAD_SIZE_MB * 1024 * 1024;
+    const declaredLengthRaw = req.headers['content-length'];
+    if (declaredLengthRaw !== undefined) {
+      const declaredLength = Number(declaredLengthRaw);
+      if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+        throw new AppError(
+          `O arquivo excede o limite máximo configurado de ${reqEnv.MAX_UPLOAD_SIZE_MB} MB.`,
+          {statusCode: 413, code: 'FILE_TOO_LARGE', details: {maxBytes}}
+        );
+      }
+      if (Number.isFinite(declaredLength) && declaredLength === 0) {
+        throw new AppError('O arquivo de áudio enviado está vazio.', {
+          statusCode: 400,
+          code: 'EMPTY_AUDIO_FILE',
+        });
+      }
+    }
+
+    const mimeType = AUDIO_MIME_BY_EXTENSION[extension];
+    const validatedContent = createValidatedAudioReadable({
+      source: req,
+      extension,
+      maxBytes,
+    });
+
+    const staged = await createStagedAudioFile({
+      storageRootAbsolute: storageRoot,
+      originalName: safeOriginalName,
+      extension,
+      mimeType,
+      content: validatedContent,
+    });
+    stagedFilePath = staged.absolutePath;
+
+    let extracted;
+    try {
+      extracted = await extractAudioMetadataFromFile(staged.absolutePath);
+    } catch {
+      extracted = {
+        container: null,
+        codec: null,
+        durationSeconds: null,
+        durationExactSeconds: null,
+        bitrateKbps: null,
+        sampleRateHz: null,
+        channels: null,
+        lossless: null,
+        tags: {
+          title: null,
+          artist: null,
+          album: null,
+          year: null,
+          genre: [],
+          bpm: null,
+          comment: null,
+        },
+        embeddedCover: null,
+        embeddedCoverIssue: 'Não foi possível ler os metadados deste arquivo.',
+      };
+    }
+
+    let embeddedCoverDto = null;
+    if (extracted.embeddedCover) {
+      const stagedCover = await createStagedCover({
+        storageRootAbsolute: storageRoot,
+        source: 'embedded',
+        originalName: `capa-extraida${extracted.embeddedCover.extension}`,
+        extension: extracted.embeddedCover.extension,
+        mimeType: extracted.embeddedCover.mimeType,
+        width: extracted.embeddedCover.width,
+        height: extracted.embeddedCover.height,
+        data: extracted.embeddedCover.data,
+      });
+      embeddedCoverId = stagedCover.id;
+      embeddedCoverDto = {
+        stagingId: stagedCover.id,
+        source: 'embedded' as const,
+        originalName: stagedCover.originalName,
+        mimeType: stagedCover.mimeType,
+        extension: stagedCover.extension,
+        sizeBytes: stagedCover.sizeBytes,
+        width: stagedCover.width,
+        height: stagedCover.height,
+        description: extracted.embeddedCover.description,
+        pictureType: extracted.embeddedCover.pictureType,
+        previewUrl: `/api/v1/catalog/wizard/staging/${stagedCover.id}/cover`,
+      };
+    }
+
+    const {embeddedCover: _ignored, ...metadataWithoutBuffer} = extracted;
+    const record: StagedAudioRecord = {
+      id: staged.id,
+      kind: 'audio',
+      originalName: safeOriginalName,
+      extension,
+      mimeType,
+      sizeBytes: staged.sizeBytes,
+      storedFileName: staged.storedFileName,
+      metadata: metadataWithoutBuffer,
+      embeddedCoverStagingId: embeddedCoverId,
+      createdAt: new Date().toISOString(),
+    };
+    await saveStagedAudioRecord(storageRoot, record);
+
+    // Verifica conflito de nome caso o projeto/acesso tenham sido informados via query
+    let destinationConflict: {exists: boolean; relativePath: string; fileName: string} | null =
+      null;
+    const projectIdParam = queryString(req.query.projectId);
+    const accessLevelParam = queryString(req.query.accessLevel);
+    const allowLocalPlaybackParam = queryBoolean(req.query.allowLocalPlayback);
+    if (projectIdParam) {
+      const projects = await getCatalogService().listProjects();
+      const project = projects.find((p) => p.id === projectIdParam);
+      if (project) {
+        const parsedAccess =
+          accessLevelParam === 'PUBLIC' ||
+          accessLevelParam === 'DJ_ONLY' ||
+          accessLevelParam === 'RESTRICTED'
+            ? accessLevelParam
+            : 'RESTRICTED';
+        const target = resolveRecordingAudioDestination({
+          accessLevel: parsedAccess,
+          allowLocalPlayback: allowLocalPlaybackParam,
+          projectSlug: project.slug,
+        });
+        destinationConflict = await checkDestinationFileExists(
+          target.destination,
+          safeOriginalName
+        );
+      }
+    }
+
+    res.status(201).json({
+      data: {
+        stagingId: record.id,
+        originalName: record.originalName,
+        extension: record.extension,
+        mimeType: record.mimeType,
+        sizeBytes: record.sizeBytes,
+        metadata: record.metadata,
+        embeddedCover: embeddedCoverDto,
+        audioPreviewUrl: `/api/v1/catalog/wizard/staging/${record.id}/audio`,
+        destinationConflict,
+      },
+    });
+  } catch (error) {
+    if (embeddedCoverId) {
+      await removeStagedEntry(storageRoot, embeddedCoverId, false).catch(() => undefined);
+    }
+    if (stagedFilePath) {
+      await removeRawTempFile(stagedFilePath);
+    }
+    next(error);
+  }
+});
+
+catalogAdmin.post('/wizard/stage-cover', async (req, res, next) => {
+  try {
+    const safeOriginalName = readFileNameHeader(req);
+    const buffer = await readBoundedRequestBuffer(req, MAX_COVER_SIZE_BYTES);
+    const info = validateCoverImageBuffer(buffer, MAX_COVER_SIZE_BYTES);
+
+    const storageRoot = getEnv().storageRootAbsolute;
+    const stagedCover = await createStagedCover({
+      storageRootAbsolute: storageRoot,
+      source: 'upload',
+      originalName: safeOriginalName,
+      extension: info.extension,
+      mimeType: info.mimeType,
+      width: info.width,
+      height: info.height,
+      data: buffer,
+    });
+
+    res.status(201).json({
+      data: {
+        stagingId: stagedCover.id,
+        source: stagedCover.source,
+        originalName: stagedCover.originalName,
+        mimeType: stagedCover.mimeType,
+        extension: stagedCover.extension,
+        sizeBytes: stagedCover.sizeBytes,
+        width: stagedCover.width,
+        height: stagedCover.height,
+        previewUrl: `/api/v1/catalog/wizard/staging/${stagedCover.id}/cover`,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.get('/wizard/staging/:id/cover', async (req, res, next) => {
+  try {
+    const storageRoot = getEnv().storageRootAbsolute;
+    const staged = await getStagedCoverRecord(storageRoot, req.params.id);
+    if (!staged) {
+      throw new AppError('Imagem temporária não encontrada ou expirada.', {
+        statusCode: 404,
+        code: 'STAGED_COVER_NOT_FOUND',
+      });
+    }
+    res.setHeader('Content-Type', staged.record.mimeType);
+    res.setHeader('Content-Length', String(staged.record.sizeBytes));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-store');
+    await pipeline(fs.createReadStream(staged.absolutePath), res);
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.get('/wizard/staging/:id/audio', async (req, res, next) => {
+  try {
+    const storageRoot = getEnv().storageRootAbsolute;
+    const staged = await getStagedAudioRecord(storageRoot, req.params.id);
+    if (!staged) {
+      throw new AppError('Áudio temporário não encontrado ou expirado.', {
+        statusCode: 404,
+        code: 'STAGED_AUDIO_NOT_FOUND',
+      });
+    }
+    await streamAbsoluteFileWithRange(
+      req,
+      res,
+      staged.absolutePath,
+      staged.record.originalName,
+      staged.record.mimeType
+    );
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.delete('/wizard/staging/:id', async (req, res, next) => {
+  try {
+    const storageRoot = getEnv().storageRootAbsolute;
+    await removeStagedEntry(storageRoot, req.params.id, true);
+    res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.post('/wizard/publish', async (req, res, next) => {
+  try {
+    const parsed = integratedPublishSchema.parse(req.body);
+    const data = await executeIntegratedPublish(parsed);
+    res.status(201).json({data});
+  } catch (error) {
+    next(error);
+  }
 });
 
 // --- Projetos (leitura dinâmica dos projetos existentes) ---
@@ -673,42 +1031,44 @@ catalogAdmin.get('/recordings/:id/audio', async (req, res, next) => {
   }
 });
 
+// --- Análise, preenchimento de duração e extração de capa de áudio já armazenado ---
+catalogAdmin.get('/recordings/:id/analyze', async (req, res, next) => {
+  try {
+    const data = await analyzeRecordingAudio(req.params.id, {
+      stageEmbeddedCover: queryBoolean(req.query.stageCover),
+    });
+    res.status(200).json({data});
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.post('/recordings/:id/apply-duration', async (req, res, next) => {
+  try {
+    const parsed = applyDurationSchema.parse(req.body ?? {});
+    const data = await applyAnalyzedDuration(req.params.id, parsed);
+    res.status(200).json({data});
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.post('/recordings/:id/extract-cover', async (req, res, next) => {
+  try {
+    const parsed = extractCoverSchema.parse(req.body ?? {});
+    const data = await extractCoverFromRecordingAudio(req.params.id, parsed);
+    res.status(201).json({data});
+  } catch (error) {
+    next(error);
+  }
+});
+
 catalogAdmin.post('/recordings/:id/audio', async (req, res, next) => {
   try {
     const recording = await getCatalogService().getRecordingById(req.params.id);
     const track = await getCatalogService().getTrackById(recording.trackId, false);
 
-    const rawFileNameHeader = req.headers['x-file-name'];
-    const rawHeaderValue = Array.isArray(rawFileNameHeader)
-      ? rawFileNameHeader[0]
-      : rawFileNameHeader;
-    if (!rawHeaderValue || !rawHeaderValue.trim()) {
-      throw new AppError('Informe o nome do arquivo no cabeçalho X-File-Name.', {
-        statusCode: 400,
-        code: 'MISSING_FILE_NAME',
-      });
-    }
-
-    let decodedName: string;
-    try {
-      decodedName = decodeURIComponent(rawHeaderValue.trim());
-    } catch {
-      throw new AppError('Nome de arquivo inválido.', {
-        statusCode: 400,
-        code: 'INVALID_FILE_NAME',
-      });
-    }
-
-    let safeOriginalName: string;
-    try {
-      safeOriginalName = sanitizeStorageFileName(decodedName);
-    } catch (err) {
-      throw new AppError(
-        err instanceof Error ? err.message : 'Nome de arquivo inválido.',
-        {statusCode: 400, code: 'INVALID_FILE_NAME'}
-      );
-    }
-
+    const safeOriginalName = readFileNameHeader(req);
     const extension = getAudioExtension(safeOriginalName);
     if (!extension) {
       throw new AppError(
@@ -741,7 +1101,11 @@ catalogAdmin.post('/recordings/:id/audio', async (req, res, next) => {
       (Array.isArray(overwriteHeader) ? overwriteHeader[0] : overwriteHeader)?.toLowerCase() ===
       'true';
 
-    const target = resolveRecordingAudioDestination(track);
+    const target = resolveRecordingAudioDestination({
+      accessLevel: track.accessLevel,
+      allowLocalPlayback: track.allowLocalPlayback,
+      projectSlug: track.project?.slug ?? null,
+    });
     const mimeType = AUDIO_MIME_BY_EXTENSION[extension];
 
     const validatedContent = createValidatedAudioReadable({
@@ -760,6 +1124,18 @@ catalogAdmin.post('/recordings/:id/audio', async (req, res, next) => {
       overwrite,
     });
 
+    // Extrai duração real do arquivo recém-salvo (somente leitura)
+    let detectedDurationSeconds: number | null = null;
+    try {
+      const storageRoot = getEnv().storageRootAbsolute;
+      const absPath = resolveSafeStoragePath(storageRoot, stored.relativePath);
+      const realPath = await assertContainedRealPath(storageRoot, absPath);
+      const extracted = await extractAudioMetadataFromFile(realPath);
+      detectedDurationSeconds = extracted.durationSeconds;
+    } catch {
+      detectedDurationSeconds = null;
+    }
+
     let asset;
     let updatedRecording;
     try {
@@ -773,12 +1149,22 @@ catalogAdmin.post('/recordings/:id/audio', async (req, res, next) => {
         extension: stored.extension,
         mimeType: stored.mimeType,
         sizeBytes: stored.sizeBytes,
+        durationSeconds: detectedDurationSeconds,
         visibility: stored.visibility,
       });
 
       updatedRecording = await getCatalogService().updateRecording(recording.id, {
         audioAssetId: asset.id,
+        ...(detectedDurationSeconds !== null && recording.durationSeconds === null
+          ? {durationSeconds: detectedDurationSeconds}
+          : {}),
       });
+
+      if (detectedDurationSeconds !== null && track.durationSeconds === null) {
+        await getCatalogService()
+          .updateTrack(track.id, {durationSeconds: detectedDurationSeconds})
+          .catch(() => undefined);
+      }
     } catch (dbError) {
       if (!overwrite) {
         await getStorageProvider()
@@ -796,6 +1182,7 @@ catalogAdmin.post('/recordings/:id/audio', async (req, res, next) => {
       data: {
         recording: updatedRecording,
         audioAsset: asset,
+        detectedDurationSeconds,
       },
     });
   } catch (error) {
@@ -879,6 +1266,21 @@ catalogAdmin.post('/releases/:id/recordings', async (req, res, next) => {
       ...parsed,
     });
     res.status(201).json({data});
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.post('/releases/:id/cover', async (req, res, next) => {
+  try {
+    const safeOriginalName = readFileNameHeader(req);
+    const buffer = await readBoundedRequestBuffer(req, MAX_COVER_SIZE_BYTES);
+    const overwriteHeader = req.headers['x-overwrite'];
+    const overwrite =
+      (Array.isArray(overwriteHeader) ? overwriteHeader[0] : overwriteHeader)?.toLowerCase() ===
+      'true';
+    const data = await saveReleaseCoverBuffer(req.params.id, buffer, safeOriginalName, {overwrite});
+    res.status(200).json({data});
   } catch (error) {
     next(error);
   }

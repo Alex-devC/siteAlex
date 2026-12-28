@@ -1,8 +1,10 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
-import {ArrowRight, Link2, Lock, Pencil, Plus, Star, Trash2} from 'lucide-react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {ArrowRight, Image as ImageIcon, Link2, Lock, Pencil, Plus, Star, Trash2} from 'lucide-react';
 import {
   createCatalogRelease,
   deleteCatalogRelease,
+  discardStagedAsset,
+  extractRecordingCover,
   fetchCatalogProjects,
   fetchCatalogPublications,
   fetchCatalogRecordings,
@@ -12,15 +14,19 @@ import {
   fetchVersionTypes,
   formatApiErrorDetails,
   linkReleaseRecording,
+  stageWizardCover,
   unlinkReleaseRecording,
   updateCatalogRelease,
+  uploadReleaseCover,
 } from '../../api/catalog';
 import {AdminShell} from '../../components/admin/AdminShell';
 import {ConfirmModal} from '../../components/admin/ConfirmModal';
+import {CoverPicker, type CoverSelectionValue} from '../../components/admin/CoverPicker';
 import type {
   CatalogProjectSummaryDTO,
   ExternalPlatformDTO,
   ExternalPublicationDTO,
+  PublicImageLibraryItemDTO,
   RecordingDTO,
   ReleaseDTO,
   ReleaseStatus,
@@ -315,6 +321,12 @@ export function AdminReleasesPage({
   const [formOpen, setFormOpen] = useState(false);
   const [editingReleaseId, setEditingReleaseId] = useState<string | null>(null);
   const [form, setForm] = useState<ReleaseFormState>(() => emptyReleaseForm());
+  const [coverValue, setCoverValue] = useState<CoverSelectionValue | null>(null);
+  const [coverExplicitlyRemoved, setCoverExplicitlyRemoved] = useState(false);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [extractingCover, setExtractingCover] = useState(false);
+  const [pendingStagedCoverId, setPendingStagedCoverId] = useState<string | null>(null);
+  const pendingCoverFileRef = useRef<File | null>(null);
 
   const [linkingReleaseId, setLinkingReleaseId] = useState<string | null>(null);
   const [selectedRecordingId, setSelectedRecordingId] = useState('');
@@ -356,25 +368,157 @@ export function AdminReleasesPage({
 
   const tracksById = useMemo(() => new Map(tracks.map((t) => [t.id, t])), [tracks]);
 
+  const editingRelease = useMemo(
+    () => (editingReleaseId ? items.find((r) => r.id === editingReleaseId) ?? null : null),
+    [editingReleaseId, items]
+  );
+
+  const editingLinkedRecordingWithAudio = useMemo(() => {
+    if (!editingRelease) return null;
+    for (const link of editingRelease.recordings) {
+      const fullRec = recordings.find((r) => r.id === link.recordingId);
+      if (fullRec?.audioAssetId) return fullRec;
+    }
+    return null;
+  }, [editingRelease, recordings]);
+
+  const discardPendingCover = () => {
+    pendingCoverFileRef.current = null;
+    if (pendingStagedCoverId) {
+      void discardStagedAsset(pendingStagedCoverId).catch(() => {});
+      setPendingStagedCoverId(null);
+    }
+  };
+
   const openCreateForm = () => {
+    discardPendingCover();
     setEditingReleaseId(null);
     setForm(emptyReleaseForm(projects[0]?.id ?? ''));
+    setCoverValue(null);
+    setCoverExplicitlyRemoved(false);
     setFormOpen(true);
     setErrorMsg(null);
     setSuccessMsg(null);
   };
 
   const openEditForm = (rel: ReleaseDTO) => {
+    discardPendingCover();
     setEditingReleaseId(rel.id);
     setForm(releaseToForm(rel));
+    setCoverValue(
+      rel.coverAsset?.publicUrl
+        ? {
+            origin: 'existing',
+            previewUrl: rel.coverAsset.publicUrl,
+            label: rel.coverAsset.originalName,
+            width: rel.coverAsset.width,
+            height: rel.coverAsset.height,
+            sizeBytes: rel.coverAsset.sizeBytes,
+            mediaAssetId: rel.coverAsset.id,
+          }
+        : null
+    );
+    setCoverExplicitlyRemoved(false);
     setFormOpen(true);
     setErrorMsg(null);
     setSuccessMsg(null);
   };
 
   const closeForm = () => {
+    discardPendingCover();
     setFormOpen(false);
     setEditingReleaseId(null);
+    setCoverValue(null);
+    setCoverExplicitlyRemoved(false);
+  };
+
+  const handleCoverUploadFile = async (file: File) => {
+    setCoverBusy(true);
+    setErrorMsg(null);
+    try {
+      if (editingReleaseId) {
+        const res = await uploadReleaseCover(editingReleaseId, file, false);
+        setCoverValue({
+          origin: 'upload',
+          previewUrl: res.coverAsset.publicUrl ?? '',
+          label: res.coverAsset.originalName,
+          width: res.coverAsset.width,
+          height: res.coverAsset.height,
+          sizeBytes: res.coverAsset.sizeBytes,
+          mediaAssetId: res.coverAsset.id,
+        });
+        setCoverExplicitlyRemoved(false);
+        setSuccessMsg('Capa enviada e vinculada ao lançamento.');
+        await loadData();
+      } else {
+        discardPendingCover();
+        const staged = await stageWizardCover(file);
+        pendingCoverFileRef.current = file;
+        setPendingStagedCoverId(staged.stagingId);
+        setCoverValue({
+          origin: 'upload',
+          previewUrl: staged.previewUrl,
+          label: staged.originalName,
+          width: staged.width,
+          height: staged.height,
+          sizeBytes: staged.sizeBytes,
+          stagingId: staged.stagingId,
+        });
+        setCoverExplicitlyRemoved(false);
+      }
+    } catch (err) {
+      setErrorMsg(formatApiErrorDetails(err));
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+
+  const handleSelectLibraryCover = (item: PublicImageLibraryItemDTO) => {
+    discardPendingCover();
+    setCoverValue({
+      origin: 'library',
+      previewUrl: item.publicUrl,
+      label: item.originalName,
+      width: item.width,
+      height: item.height,
+      sizeBytes: item.sizeBytes,
+      mediaAssetId: item.id,
+    });
+    setCoverExplicitlyRemoved(false);
+  };
+
+  const handleRemoveCover = () => {
+    discardPendingCover();
+    setCoverValue(null);
+    setCoverExplicitlyRemoved(true);
+  };
+
+  const handleExtractCoverFromLinkedAudio = async () => {
+    if (!editingReleaseId || !editingLinkedRecordingWithAudio) return;
+    setExtractingCover(true);
+    setErrorMsg(null);
+    try {
+      const res = await extractRecordingCover(editingLinkedRecordingWithAudio.id, {
+        releaseId: editingReleaseId,
+        overwrite: false,
+      });
+      setCoverValue({
+        origin: 'embedded',
+        previewUrl: res.coverAsset.publicUrl ?? '',
+        label: res.coverAsset.originalName,
+        width: res.coverAsset.width,
+        height: res.coverAsset.height,
+        sizeBytes: res.coverAsset.sizeBytes,
+        mediaAssetId: res.coverAsset.id,
+      });
+      setCoverExplicitlyRemoved(false);
+      setSuccessMsg('Capa extraída do áudio vinculado e aplicada ao lançamento.');
+      await loadData();
+    } catch (err) {
+      setErrorMsg(formatApiErrorDetails(err));
+    } finally {
+      setExtractingCover(false);
+    }
   };
 
   const handleSaveRelease = async (e: React.FormEvent) => {
@@ -387,6 +531,12 @@ export function AdminReleasesPage({
     setSaving(true);
     setErrorMsg(null);
     setSuccessMsg(null);
+    const coverAssetIdPatch: string | null | undefined = coverExplicitlyRemoved
+      ? null
+      : coverValue?.mediaAssetId
+        ? coverValue.mediaAssetId
+        : undefined;
+
     const payload = {
       projectId: form.projectId,
       title: form.title.trim(),
@@ -401,6 +551,7 @@ export function AdminReleasesPage({
       description: form.description.trim() || null,
       presaveUrl: form.presaveUrl.trim() || null,
       smartlinkUrl: form.smartlinkUrl.trim() || null,
+      ...(coverAssetIdPatch !== undefined ? {coverAssetId: coverAssetIdPatch} : {}),
     };
 
     try {
@@ -408,8 +559,14 @@ export function AdminReleasesPage({
         await updateCatalogRelease(editingReleaseId, payload);
         setSuccessMsg(`Lançamento "${payload.title}" atualizado.`);
       } else {
-        await createCatalogRelease(payload);
-        setSuccessMsg(`Lançamento "${payload.title}" criado.`);
+        const created = await createCatalogRelease(payload);
+        if (pendingCoverFileRef.current) {
+          await uploadReleaseCover(created.id, pendingCoverFileRef.current, false);
+          discardPendingCover();
+          setSuccessMsg(`Lançamento "${payload.title}" criado com a capa enviada.`);
+        } else {
+          setSuccessMsg(`Lançamento "${payload.title}" criado.`);
+        }
       }
       closeForm();
       await loadData();
@@ -704,6 +861,34 @@ export function AdminReleasesPage({
               </label>
             </div>
 
+            <div className="pt-4 border-t border-graphite-border flex flex-col gap-2">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-signal">
+                Capa oficial do lançamento
+              </span>
+              <CoverPicker
+                value={coverValue}
+                projectId={form.projectId}
+                projects={projects}
+                uploading={coverBusy}
+                extractingEmbedded={extractingCover}
+                hasAudioContext={Boolean(editingLinkedRecordingWithAudio)}
+                extractActionLabel="Extrair capa do áudio vinculado"
+                onUseEmbedded={
+                  editingReleaseId && editingLinkedRecordingWithAudio
+                    ? () => void handleExtractCoverFromLinkedAudio()
+                    : undefined
+                }
+                onUploadFile={(file) => void handleCoverUploadFile(file)}
+                onSelectLibraryItem={handleSelectLibraryCover}
+                onRemove={handleRemoveCover}
+                helperText={
+                  editingReleaseId
+                    ? 'A capa é salva em Release.coverAssetId. Uploads manuais e extrações ID3/APIC são aplicados imediatamente ao lançamento.'
+                    : 'Você pode escolher uma imagem da biblioteca ou enviar um arquivo JPG/PNG/WebP — ele será vinculado assim que o lançamento for criado.'
+                }
+              />
+            </div>
+
             <div className="flex flex-wrap items-center gap-6 pt-2 border-t border-graphite-border">
               <label className="inline-flex items-center gap-2 text-sm text-light-ink cursor-pointer">
                 <input
@@ -783,43 +968,56 @@ export function AdminReleasesPage({
                   key={rel.id}
                   className="border border-graphite-border bg-graphite-elevated p-5 flex flex-col gap-4"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex flex-col gap-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-display text-lg font-extrabold uppercase tracking-tight text-light-ink">
-                          {rel.title}
-                        </h3>
-                        <span className="font-mono text-[10px] uppercase tracking-widest border border-graphite-border px-2 py-0.5 text-light-ink-muted">
-                          {rel.project?.name ?? rel.projectId}
-                        </span>
-                        {rel.releaseType && (
-                          <span className="font-mono text-[10px] uppercase tracking-widest border border-graphite-border px-2 py-0.5 text-light-ink-muted">
-                            {RELEASE_TYPE_LABELS[rel.releaseType]}
-                          </span>
-                        )}
-                        <span
-                          className={`font-mono text-[10px] uppercase tracking-widest border px-2 py-0.5 ${
-                            rel.status === 'RELEASED'
-                              ? 'border-emerald-500/50 text-emerald-300'
-                              : rel.status === 'UPCOMING'
-                                ? 'border-amber-500/50 text-amber-300'
-                                : 'border-graphite-border text-light-ink-muted'
-                          }`}
-                        >
-                          {RELEASE_STATUS_LABELS[rel.status]}
-                        </span>
-                        {rel.isFeatured && (
-                          <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest border border-signal/60 px-2 py-0.5 text-signal">
-                            <Star className="w-3 h-3" />
-                            Destaque
-                          </span>
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="flex items-start gap-4 min-w-0 flex-1">
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 border border-graphite-border bg-graphite shrink-0 overflow-hidden flex items-center justify-center">
+                        {rel.coverAsset?.publicUrl ? (
+                          <img
+                            src={rel.coverAsset.publicUrl}
+                            alt={`Capa do lançamento ${rel.title}`}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <ImageIcon className="w-5 h-5 text-light-ink-muted/50" />
                         )}
                       </div>
-                      <p className="font-mono text-xs text-light-ink-muted">
-                        Data: {formatShortDate(rel.releaseDate)}
-                        {rel.upc ? ` · UPC ${rel.upc}` : ''}
-                        {rel.catalogNumber ? ` · Cat. ${rel.catalogNumber}` : ''}
-                      </p>
+                      <div className="flex flex-col gap-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-display text-lg font-extrabold uppercase tracking-tight text-light-ink">
+                            {rel.title}
+                          </h3>
+                          <span className="font-mono text-[10px] uppercase tracking-widest border border-graphite-border px-2 py-0.5 text-light-ink-muted">
+                            {rel.project?.name ?? rel.projectId}
+                          </span>
+                          {rel.releaseType && (
+                            <span className="font-mono text-[10px] uppercase tracking-widest border border-graphite-border px-2 py-0.5 text-light-ink-muted">
+                              {RELEASE_TYPE_LABELS[rel.releaseType]}
+                            </span>
+                          )}
+                          <span
+                            className={`font-mono text-[10px] uppercase tracking-widest border px-2 py-0.5 ${
+                              rel.status === 'RELEASED'
+                                ? 'border-emerald-500/50 text-emerald-300'
+                                : rel.status === 'UPCOMING'
+                                  ? 'border-amber-500/50 text-amber-300'
+                                  : 'border-graphite-border text-light-ink-muted'
+                            }`}
+                          >
+                            {RELEASE_STATUS_LABELS[rel.status]}
+                          </span>
+                          {rel.isFeatured && (
+                            <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest border border-signal/60 px-2 py-0.5 text-signal">
+                              <Star className="w-3 h-3" />
+                              Destaque
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-mono text-xs text-light-ink-muted">
+                          Data: {formatShortDate(rel.releaseDate)}
+                          {rel.upc ? ` · UPC ${rel.upc}` : ''}
+                          {rel.catalogNumber ? ` · Cat. ${rel.catalogNumber}` : ''}
+                        </p>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
