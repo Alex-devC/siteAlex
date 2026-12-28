@@ -18,10 +18,32 @@ process.env.APP_PUBLIC_URL = 'http://localhost:3000';
 process.env.NODE_ENV = 'test';
 
 import {createApp} from '../src/app.js';
-import {resetCatalogServiceForTests} from '../src/catalog/index.js';
+import {CatalogService} from '../src/catalog/catalog.service.js';
+import {InMemoryCatalogRepository} from '../src/catalog/InMemoryCatalogRepository.js';
+import {resetCatalogServiceForTests, setCatalogServiceForTests} from '../src/catalog/index.js';
 import {loadEnv} from '../src/config/env.js';
-import {resetMediaAssetRegistryForTests} from '../src/media/mediaAssetRegistry.js';
+import {SEED_EXTERNAL_PLATFORMS, SEED_PROJECTS, SEED_VERSION_TYPES} from '../src/db/seedData.js';
+import {
+  resetMediaAssetRegistryForTests,
+  setMemoryMediaRegistryForTests,
+} from '../src/media/mediaAssetRegistry.js';
 import {LocalStorageProvider} from '../src/storage/LocalStorageProvider.js';
+
+function createIsolatedCatalogService(): CatalogService {
+  return new CatalogService(
+    new InMemoryCatalogRepository({
+      projects: SEED_PROJECTS.map((p) => ({
+        id: `proj_${p.slug}`,
+        slug: p.slug,
+        name: p.name,
+        projectCode: p.projectCode,
+        status: 'PUBLISHED',
+      })),
+      versionTypes: SEED_VERSION_TYPES.map((vt) => ({...vt})),
+      platforms: SEED_EXTERNAL_PLATFORMS.map((pl) => ({...pl})),
+    })
+  );
+}
 
 interface RawResponse {
   status: number;
@@ -104,7 +126,8 @@ describe('CORS, Preflight, Gravações/ISRC e Upload/Streaming de Áudio', () =>
   });
 
   it('1. CORS em dev/preview: permite allowlist, same-origin HTTPS e OPTIONS preflight; bloqueia origem externa', async () => {
-    resetCatalogServiceForTests();
+    setCatalogServiceForTests(createIsolatedCatalogService());
+    setMemoryMediaRegistryForTests(true);
     const app = createApp();
     const server = http.createServer(app);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -239,8 +262,8 @@ describe('CORS, Preflight, Gravações/ISRC e Upload/Streaming de Áudio', () =>
   });
 
   it('3. Gravações, ISRC, upload de áudio válido, conflito/substituição, streaming Range e controle de acesso', async () => {
-    resetCatalogServiceForTests();
-    resetMediaAssetRegistryForTests();
+    setCatalogServiceForTests(createIsolatedCatalogService());
+    setMemoryMediaRegistryForTests(true);
 
     const app = createApp();
     const server = http.createServer(app);

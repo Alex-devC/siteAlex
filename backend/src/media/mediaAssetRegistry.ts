@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type {MediaCategory as PrismaMediaCategory} from '@prisma/client';
-import {getEnv} from '../config/env.js';
+import {getEnv, requireDatabaseUrl} from '../config/env.js';
 import {getPrismaClient} from '../db/prisma.js';
 import type {DjStorageSubcategory, MediaVisibility, StorageCategory} from '../storage/storagePaths.js';
 
@@ -56,8 +56,17 @@ const STORAGE_CATEGORY_MAP: Record<PrismaMediaCategory, StorageCategory> = {
   OUTROS: 'outros',
 };
 
+let useMemoryRegistryForTests = false;
 const memoryAssetsById = new Map<string, MediaAssetDTO>();
 const memoryAssetsByPath = new Map<string, string>();
+
+function assertDatabaseOrTestMemory(): boolean {
+  if (useMemoryRegistryForTests && process.env.NODE_ENV === 'test') {
+    return true;
+  }
+  requireDatabaseUrl(getEnv());
+  return false;
+}
 
 function mapPrismaMediaAsset(record: {
   id: string;
@@ -96,9 +105,7 @@ function mapPrismaMediaAsset(record: {
 export async function upsertMediaAssetMetadata(
   input: UpsertMediaAssetInput
 ): Promise<MediaAssetDTO> {
-  const env = getEnv();
-
-  if (env.DATABASE_URL) {
+  if (!assertDatabaseOrTestMemory()) {
     const prisma = getPrismaClient();
     const djSub = input.djSubcategory
       ? (input.djSubcategory.toUpperCase() as
@@ -164,8 +171,7 @@ export async function upsertMediaAssetMetadata(
 }
 
 export async function getMediaAssetById(id: string): Promise<MediaAssetDTO | null> {
-  const env = getEnv();
-  if (env.DATABASE_URL) {
+  if (!assertDatabaseOrTestMemory()) {
     const prisma = getPrismaClient();
     const record = await prisma.mediaAsset.findUnique({where: {id}});
     return record ? mapPrismaMediaAsset(record) : null;
@@ -176,8 +182,7 @@ export async function getMediaAssetById(id: string): Promise<MediaAssetDTO | nul
 export async function getMediaAssetByRelativePath(
   relativePath: string
 ): Promise<MediaAssetDTO | null> {
-  const env = getEnv();
-  if (env.DATABASE_URL) {
+  if (!assertDatabaseOrTestMemory()) {
     const prisma = getPrismaClient();
     const record = await prisma.mediaAsset.findUnique({where: {relativePath}});
     return record ? mapPrismaMediaAsset(record) : null;
@@ -187,8 +192,7 @@ export async function getMediaAssetByRelativePath(
 }
 
 export async function deleteMediaAssetMetadata(id: string): Promise<MediaAssetDTO | null> {
-  const env = getEnv();
-  if (env.DATABASE_URL) {
+  if (!assertDatabaseOrTestMemory()) {
     const prisma = getPrismaClient();
     const existing = await prisma.mediaAsset.findUnique({where: {id}});
     if (!existing) return null;
@@ -203,7 +207,21 @@ export async function deleteMediaAssetMetadata(id: string): Promise<MediaAssetDT
   return existing;
 }
 
+export function isUsingMemoryMediaRegistryForTests(): boolean {
+  return useMemoryRegistryForTests && process.env.NODE_ENV === 'test';
+}
+
+export function setMemoryMediaRegistryForTests(enabled: boolean): void {
+  if (process.env.NODE_ENV !== 'test') {
+    throw new Error('setMemoryMediaRegistryForTests() só pode ser usado com NODE_ENV=test.');
+  }
+  useMemoryRegistryForTests = enabled;
+  memoryAssetsById.clear();
+  memoryAssetsByPath.clear();
+}
+
 export function resetMediaAssetRegistryForTests(): void {
   memoryAssetsById.clear();
   memoryAssetsByPath.clear();
+  useMemoryRegistryForTests = false;
 }

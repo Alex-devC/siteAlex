@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import dotenv from 'dotenv';
@@ -13,9 +14,29 @@ import {z} from 'zod';
 const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(CURRENT_DIR, '..', '..', '..');
 
-// Carrega .env da raiz ou de backend/, independente do cwd e sem sobrescrever variáveis já definidas.
-dotenv.config({path: path.join(REPO_ROOT, '.env')});
-dotenv.config({path: path.join(REPO_ROOT, 'backend', '.env')});
+let envFilesLoaded = false;
+
+function loadDotEnvFilesOnce(): void {
+  if (envFilesLoaded) {
+    return;
+  }
+  envFilesLoaded = true;
+
+  // Prioridade: variáveis já definidas em process.env > backend/.env > .env raiz.
+  // override: false garante que variáveis fornecidas pelo processo nunca sejam sobrescritas.
+  const candidates = [
+    path.join(REPO_ROOT, 'backend', '.env'),
+    path.join(REPO_ROOT, '.env'),
+  ];
+
+  for (const envPath of candidates) {
+    if (fs.existsSync(envPath)) {
+      dotenv.config({path: envPath, override: false, quiet: true});
+    }
+  }
+}
+
+loadDotEnvFilesOnce();
 
 const booleanString = z
   .enum(['true', 'false'])
@@ -165,6 +186,18 @@ export function loadEnv(raw: NodeJS.ProcessEnv = process.env): AppEnv {
   };
 }
 
+export class DatabaseNotConfiguredError extends Error {
+  public readonly statusCode = 503;
+  public readonly code = 'DATABASE_NOT_CONFIGURED';
+
+  constructor(
+    message = 'Banco de dados não configurado. Defina DATABASE_URL em backend/.env para conectar ao PostgreSQL.'
+  ) {
+    super(message);
+    this.name = 'DatabaseNotConfiguredError';
+  }
+}
+
 export function getEnv(): AppEnv {
   if (!cachedEnv) {
     cachedEnv = loadEnv();
@@ -172,11 +205,16 @@ export function getEnv(): AppEnv {
   return cachedEnv;
 }
 
+export function resetEnvCacheForTests(): void {
+  if (process.env.NODE_ENV !== 'test') {
+    throw new Error('resetEnvCacheForTests() só pode ser usado com NODE_ENV=test.');
+  }
+  cachedEnv = null;
+}
+
 export function requireDatabaseUrl(env: AppEnv = getEnv()): string {
   if (!env.DATABASE_URL) {
-    throw new Error(
-      'DATABASE_URL não configurada. Defina a conexão PostgreSQL (ou MySQL) no arquivo .env.'
-    );
+    throw new DatabaseNotConfiguredError();
   }
   return env.DATABASE_URL;
 }

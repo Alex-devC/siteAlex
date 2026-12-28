@@ -3,7 +3,11 @@ import {pipeline} from 'node:stream/promises';
 import {getCatalogService} from '../catalog/index.js';
 import {getEnv} from '../config/env.js';
 import {getPrismaClient} from '../db/prisma.js';
-import {getMediaAssetByRelativePath} from '../media/mediaAssetRegistry.js';
+import {
+  getMediaAssetByRelativePath,
+  isUsingMemoryMediaRegistryForTests,
+} from '../media/mediaAssetRegistry.js';
+import {requireDatabaseUrl} from '../config/env.js';
 import {AppError} from '../middlewares/errorHandler.js';
 import {getStorageProvider} from '../storage/index.js';
 import {
@@ -55,7 +59,8 @@ mediaRouter.get('/media/public/*', async (req, res, next) => {
     let originalName = normalized.split('/').pop() ?? 'arquivo';
     const env = getEnv();
 
-    if (env.DATABASE_URL) {
+    if (!isUsingMemoryMediaRegistryForTests()) {
+      requireDatabaseUrl(env);
       const prisma = getPrismaClient();
       const record = await prisma.mediaAsset.findUnique({
         where: {relativePath: normalized},
@@ -88,42 +93,38 @@ mediaRouter.get('/media/public/*', async (req, res, next) => {
       }
       originalName = record.originalName;
     } else {
-      // Em modo desenvolvimento sem banco, consulta o registro em memória para impedir
-      // exposição de arquivos enviados como PRIVATE_DJ ou ADMIN_ONLY (ou vinculados a faixa restrita).
       const memRecord = await getMediaAssetByRelativePath(normalized);
-      if (memRecord) {
-        if (memRecord.visibility !== 'PUBLIC') {
-          throw new AppError('Mídia não autorizada para acesso público.', {
+      if (!memRecord || memRecord.visibility !== 'PUBLIC') {
+        throw new AppError('Mídia não encontrada ou não autorizada para acesso público.', {
+          statusCode: memRecord ? 403 : 404,
+          code: memRecord ? 'FORBIDDEN_MEDIA_VISIBILITY' : 'FILE_NOT_FOUND',
+        });
+      }
+      const catalogService = getCatalogService();
+      const recordings = await catalogService.listRecordings();
+      const linked = recordings.filter((rec) => rec.audioAssetId === memRecord.id);
+      if (linked.length > 0) {
+        let allowed = false;
+        for (const rec of linked) {
+          const track = await catalogService.getTrackById(rec.trackId, false).catch(() => null);
+          if (
+            track &&
+            track.status === 'PUBLISHED' &&
+            track.accessLevel === 'PUBLIC' &&
+            track.allowLocalPlayback
+          ) {
+            allowed = true;
+            break;
+          }
+        }
+        if (!allowed) {
+          throw new AppError('Acesso negado: áudio restrito pelas permissões atuais da faixa.', {
             statusCode: 403,
             code: 'FORBIDDEN_MEDIA_VISIBILITY',
           });
         }
-        const catalogService = getCatalogService();
-        const recordings = await catalogService.listRecordings();
-        const linked = recordings.filter((rec) => rec.audioAssetId === memRecord.id);
-        if (linked.length > 0) {
-          let allowed = false;
-          for (const rec of linked) {
-            const track = await catalogService.getTrackById(rec.trackId, false).catch(() => null);
-            if (
-              track &&
-              track.status === 'PUBLISHED' &&
-              track.accessLevel === 'PUBLIC' &&
-              track.allowLocalPlayback
-            ) {
-              allowed = true;
-              break;
-            }
-          }
-          if (!allowed) {
-            throw new AppError('Acesso negado: áudio restrito pelas permissões atuais da faixa.', {
-              statusCode: 403,
-              code: 'FORBIDDEN_MEDIA_VISIBILITY',
-            });
-          }
-        }
-        originalName = memRecord.originalName;
       }
+      originalName = memRecord.originalName;
     }
 
     const storage = getStorageProvider();

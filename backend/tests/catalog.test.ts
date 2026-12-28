@@ -8,7 +8,7 @@ import {describe, it} from 'node:test';
 import {createApp} from '../src/app.js';
 import {CatalogService} from '../src/catalog/catalog.service.js';
 import {InMemoryCatalogRepository} from '../src/catalog/InMemoryCatalogRepository.js';
-import {resetCatalogServiceForTests} from '../src/catalog/index.js';
+import {resetCatalogServiceForTests, setCatalogServiceForTests} from '../src/catalog/index.js';
 import {SEED_EXTERNAL_PLATFORMS, SEED_PROJECTS, SEED_VERSION_TYPES} from '../src/db/seedData.js';
 import {AppError} from '../src/middlewares/errorHandler.js';
 
@@ -508,7 +508,8 @@ describe('Etapa 2.1 — Regras de negócio do Catálogo Musical', () => {
   });
 
   it('10. Endpoints REST /api/v1/catalog/* validam hierarquia e permissões via HTTP', async () => {
-    resetCatalogServiceForTests();
+    process.env.NODE_ENV = 'test';
+    setCatalogServiceForTests(createTestService());
     const app = createApp();
     const server = http.createServer(app);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

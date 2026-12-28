@@ -744,22 +744,33 @@ catalogAdmin.post('/recordings/:id/audio', async (req, res, next) => {
       overwrite,
     });
 
-    const asset = await upsertMediaAssetMetadata({
-      originalName: safeOriginalName,
-      storedFileName: stored.storedFileName,
-      category: stored.category,
-      djSubcategory: target.djSubcategory ?? null,
-      projectId: track.projectId,
-      relativePath: stored.relativePath,
-      extension: stored.extension,
-      mimeType: stored.mimeType,
-      sizeBytes: stored.sizeBytes,
-      visibility: stored.visibility,
-    });
+    let asset;
+    let updatedRecording;
+    try {
+      asset = await upsertMediaAssetMetadata({
+        originalName: safeOriginalName,
+        storedFileName: stored.storedFileName,
+        category: stored.category,
+        djSubcategory: target.djSubcategory ?? null,
+        projectId: track.projectId,
+        relativePath: stored.relativePath,
+        extension: stored.extension,
+        mimeType: stored.mimeType,
+        sizeBytes: stored.sizeBytes,
+        visibility: stored.visibility,
+      });
 
-    const updatedRecording = await getCatalogService().updateRecording(recording.id, {
-      audioAssetId: asset.id,
-    });
+      updatedRecording = await getCatalogService().updateRecording(recording.id, {
+        audioAssetId: asset.id,
+      });
+    } catch (dbError) {
+      if (!overwrite) {
+        await getStorageProvider()
+          .delete(stored.relativePath)
+          .catch(() => undefined);
+      }
+      throw dbError;
+    }
 
     if (previousAssetId && previousAssetId !== asset.id) {
       await cleanupOrphanAudioAsset(previousAssetId, recording.id);

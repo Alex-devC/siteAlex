@@ -1,8 +1,7 @@
-import {getEnv} from '../config/env.js';
+import {getEnv, requireDatabaseUrl} from '../config/env.js';
 import {getPrismaClient} from '../db/prisma.js';
 import {SEED_COLLECTIVE, SEED_PROJECTS, type ThemeTokens} from '../db/seedData.js';
 import {isPublicRelativePath} from '../storage/storagePaths.js';
-import {DevFileRepository} from './DevFileRepository.js';
 import {buildPublicProjectCatalogView} from './publicCatalogMapper.js';
 import type {
   CreateDjAccessRequestInput,
@@ -314,17 +313,16 @@ export function getPublicRepository(): PublicDataRepository {
   }
 
   const env = getEnv();
-  if (env.DATABASE_URL) {
-    cachedRepo = new PrismaPublicRepository();
-    return cachedRepo;
-  }
-
-  if (env.NODE_ENV === 'production') {
-    throw new Error('DATABASE_URL é obrigatória em produção.');
-  }
-
-  cachedRepo = new DevFileRepository(env.storageRootAbsolute);
+  requireDatabaseUrl(env);
+  cachedRepo = new PrismaPublicRepository();
   return cachedRepo;
+}
+
+export function setPublicRepositoryForTests(repo: PublicDataRepository | null): void {
+  if (process.env.NODE_ENV !== 'test') {
+    throw new Error('setPublicRepositoryForTests() só pode ser usado com NODE_ENV=test.');
+  }
+  cachedRepo = repo;
 }
 
 export function resetPublicRepositoryForTests(): void {

@@ -21,6 +21,7 @@
     "prisma:validate": "prisma validate --schema=backend/prisma/schema.prisma",
     "prisma:validate:mysql": "prisma validate --schema=backend/prisma/schema.mysql.prisma",
     "prisma:seed": "tsx backend/prisma/seed.ts",
+    "db:check": "tsx backend/scripts/check-db.ts",
     "test:catalog": "tsx --test backend/tests/catalog.test.ts backend/tests/cors-and-audio.test.ts backend/tests/public-project-integration.test.ts"
   },
   "dependencies": {

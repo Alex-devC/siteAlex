@@ -1,6 +1,6 @@
 import type {NextFunction, Request, Response} from 'express';
 import {ZodError} from 'zod';
-import {getEnv} from '../config/env.js';
+import {DatabaseNotConfiguredError, getEnv} from '../config/env.js';
 
 export class AppError extends Error {
   public readonly statusCode: number;
@@ -48,6 +48,33 @@ export function errorHandler(
         code: err.code,
         message: err.message,
         ...(err.details !== undefined ? {details: err.details} : {}),
+      },
+    });
+    return;
+  }
+
+  if (err instanceof DatabaseNotConfiguredError) {
+    res.status(err.statusCode).json({
+      error: {
+        code: err.code,
+        message: err.message,
+      },
+    });
+    return;
+  }
+
+  const errName = err instanceof Error ? err.name : '';
+  const errCode =
+    err && typeof err === 'object' && 'code' in err ? String((err as {code?: unknown}).code) : '';
+  if (
+    errName === 'PrismaClientInitializationError' ||
+    ['P1000', 'P1001', 'P1002', 'P1003', 'P1008', 'P1017'].includes(errCode)
+  ) {
+    console.error('[API Error] Banco de dados indisponível:', errName || errCode);
+    res.status(503).json({
+      error: {
+        code: 'DATABASE_UNAVAILABLE',
+        message: 'Banco de dados PostgreSQL indisponível. Verifique a conexão e tente novamente.',
       },
     });
     return;

@@ -1,16 +1,15 @@
-import {getEnv} from '../config/env.js';
-import {SEED_EXTERNAL_PLATFORMS, SEED_PROJECTS, SEED_VERSION_TYPES} from '../db/seedData.js';
+import {getEnv, requireDatabaseUrl} from '../config/env.js';
 import {CatalogService} from './catalog.service.js';
-import {InMemoryCatalogRepository} from './InMemoryCatalogRepository.js';
 import {PrismaCatalogRepository} from './PrismaCatalogRepository.js';
 
 let cachedService: CatalogService | null = null;
 
 /**
  * Factory do CatalogService:
- * - Em produção ou quando DATABASE_URL está configurada: PrismaCatalogRepository (PostgreSQL/MySQL).
- * - Em desenvolvimento/teste sem DATABASE_URL: InMemoryCatalogRepository com projetos dinâmicos,
- *   tipos de versão e plataformas estruturais do seed (sem músicas/ISRCs fictícios).
+ * - Sempre exige DATABASE_URL e utiliza PrismaCatalogRepository (PostgreSQL/MySQL).
+ * - Nunca faz fallback silencioso para InMemoryCatalogRepository.
+ * - Testes automatizados isolados (NODE_ENV=test) podem injetar um repositório explícito
+ *   via setCatalogServiceForTests().
  */
 export function getCatalogService(): CatalogService {
   if (cachedService) {
@@ -18,29 +17,16 @@ export function getCatalogService(): CatalogService {
   }
 
   const env = getEnv();
-  if (env.DATABASE_URL) {
-    cachedService = new CatalogService(new PrismaCatalogRepository());
-    return cachedService;
-  }
-
-  if (env.NODE_ENV === 'production') {
-    throw new Error('DATABASE_URL é obrigatória em produção para o catálogo musical.');
-  }
-
-  cachedService = new CatalogService(
-    new InMemoryCatalogRepository({
-      projects: SEED_PROJECTS.map((p) => ({
-        id: `proj_${p.slug}`,
-        slug: p.slug,
-        name: p.name,
-        projectCode: p.projectCode,
-        status: 'PUBLISHED',
-      })),
-      versionTypes: SEED_VERSION_TYPES.map((vt) => ({...vt})),
-      platforms: SEED_EXTERNAL_PLATFORMS.map((pl) => ({...pl})),
-    })
-  );
+  requireDatabaseUrl(env);
+  cachedService = new CatalogService(new PrismaCatalogRepository());
   return cachedService;
+}
+
+export function setCatalogServiceForTests(service: CatalogService | null): void {
+  if (process.env.NODE_ENV !== 'test') {
+    throw new Error('setCatalogServiceForTests() só pode ser usado com NODE_ENV=test.');
+  }
+  cachedService = service;
 }
 
 export function resetCatalogServiceForTests(): void {
