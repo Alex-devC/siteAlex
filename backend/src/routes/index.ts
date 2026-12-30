@@ -5,6 +5,7 @@ import {djRequestRouter} from './djRequest.routes.js';
 import {healthRouter} from './health.routes.js';
 import {mediaRouter} from './media.routes.js';
 import {projectsRouter} from './projects.routes.js';
+import {soundIdentityRouter} from './soundIdentity.routes.js';
 
 export const apiV1Router = Router();
 
@@ -19,3 +20,6 @@ apiV1Router.use(djRequestRouter);
 
 // Etapa 2.1: Catálogo musical (composições, versões, gravações/ISRC, lançamentos e distribuição)
 apiV1Router.use(catalogRouter);
+
+// Etapa Identidade Sonora: CRUD administrativo + consulta pública publicada
+apiV1Router.use(soundIdentityRouter);

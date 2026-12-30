@@ -546,6 +546,7 @@ export function ProjectPage({project, onNavigate}: ProjectPageProps) {
 
         {/* 4. Identidade Sonora */}
         <section
+          id="identidade-sonora"
           className={`border-b ${borderWeight === 'BOLD' ? 'border-b-2' : ''}`}
           style={{
             backgroundColor: sonicBg,
@@ -554,49 +555,223 @@ export function ProjectPage({project, onNavigate}: ProjectPageProps) {
           }}
         >
           <div className="max-w-7xl mx-auto px-6 md:px-8 py-16 md:py-24">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-              <div className="lg:col-span-4 flex flex-col gap-4">
-                <span
-                  className="font-mono text-xs font-bold uppercase tracking-widest"
-                  style={{color: tokens.accent}}
-                >
-                  {project.sonicKicker}
-                </span>
-                <h2 className="font-display text-3xl md:text-4xl font-extrabold uppercase tracking-tight leading-tight">
-                  {project.sonicTitle}
-                </h2>
-                <p className="font-mono text-xs uppercase tracking-widest pt-2" style={{color: tokens.textMuted}}>
-                  {project.sonicCardLabel}
-                </p>
-              </div>
+            {project.soundIdentity ? (
+              (() => {
+                const si = project.soundIdentity;
+                const detailBlocks = [
+                  {indexLabel: '01', title: 'Influências', value: si.influences},
+                  {indexLabel: '02', title: 'Produção', value: si.productionCharacteristics},
+                  {indexLabel: '03', title: 'Vocais', value: si.vocals},
+                  {indexLabel: '04', title: 'Instrumentação', value: si.instrumentation},
+                ].filter((b): b is {indexLabel: string; title: string; value: string} =>
+                  Boolean(b.value && b.value.trim())
+                );
+                const hasEditorialMood = Boolean(
+                  (si.atmosphere && si.atmosphere.trim()) || (si.experience && si.experience.trim())
+                );
 
-              <div
-                className={`lg:col-span-8 ${
-                  project.sonicLayout === 'GRID_2X2'
-                    ? 'grid grid-cols-1 sm:grid-cols-2 gap-5'
-                    : 'flex flex-col gap-4'
-                }`}
-              >
-                {project.sonicPillars.map((pillar) => (
-                  <div
-                    key={pillar.sortOrder}
-                    className={`${borderWidthClass} ${radiusClass} p-6 flex flex-col gap-3`}
-                    style={{
-                      borderColor: tokens.borderPrimary,
-                      backgroundColor: tokens.bgPrimary,
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-4 font-mono text-[11px] uppercase tracking-widest">
-                      <span style={{color: tokens.accent}}>{pillar.indexLabel}</span>
-                      <span style={{color: tokens.textMuted}}>{pillar.title}</span>
+                return (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+                    <div className="lg:col-span-5 flex flex-col gap-5">
+                      <span
+                        className="font-mono text-xs font-bold uppercase tracking-widest"
+                        style={{color: tokens.accent}}
+                      >
+                        {project.sonicKicker}
+                      </span>
+                      <h2 className="font-display text-3xl md:text-4xl font-extrabold uppercase tracking-tight leading-tight text-balance">
+                        {si.sectionTitle}
+                      </h2>
+                      <p
+                        className="font-body text-base leading-relaxed text-pretty"
+                        style={{color: tokens.textMuted}}
+                      >
+                        {si.essence}
+                      </p>
+
+                      {(si.primaryGenres.length > 0 || si.secondaryGenres.length > 0) && (
+                        <div className="flex flex-col gap-3 pt-2">
+                          {si.primaryGenres.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              {si.primaryGenres.map((genre) => (
+                                <span
+                                  key={genre.id}
+                                  className={`px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-widest ${pillRadiusClass}`}
+                                  style={{backgroundColor: tokens.accent, color: tokens.accentInk}}
+                                >
+                                  {genre.name}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                          {si.secondaryGenres.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              {si.secondaryGenres.map((genre) => (
+                                <span
+                                  key={genre.id}
+                                  className={`px-3 py-1 font-mono text-[11px] uppercase tracking-widest ${borderWidthClass} ${pillRadiusClass}`}
+                                  style={{
+                                    borderColor: tokens.borderPrimary,
+                                    color: tokens.textMuted,
+                                    backgroundColor: tokens.bgPrimary,
+                                  }}
+                                >
+                                  {genre.name}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <p className="font-display text-xl md:text-2xl font-bold uppercase tracking-tight">
-                      {pillar.value ?? 'A DEFINIR'}
-                    </p>
+
+                    <div className="lg:col-span-7 flex flex-col gap-5">
+                      {detailBlocks.length > 0 && (
+                        <div
+                          className={
+                            project.sonicLayout === 'GRID_2X2'
+                              ? 'grid grid-cols-1 sm:grid-cols-2 gap-5'
+                              : 'flex flex-col gap-4'
+                          }
+                        >
+                          {detailBlocks.map((block) => (
+                            <div
+                              key={block.title}
+                              className={`${borderWidthClass} ${radiusClass} p-6 flex flex-col gap-3`}
+                              style={{
+                                borderColor: tokens.borderPrimary,
+                                backgroundColor: tokens.bgPrimary,
+                              }}
+                            >
+                              <div className="flex items-center justify-between gap-4 font-mono text-[11px] uppercase tracking-widest">
+                                <span style={{color: tokens.accent}}>{block.indexLabel}</span>
+                                <span style={{color: tokens.textMuted}}>{block.title}</span>
+                              </div>
+                              <p
+                                className="font-body text-sm leading-relaxed text-pretty"
+                                style={{color: tokens.textPrimary}}
+                              >
+                                {block.value}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {hasEditorialMood && (
+                        <div
+                          className={`${borderWidthClass} ${radiusClass} p-6 flex flex-col gap-4`}
+                          style={{
+                            borderColor: tokens.borderStrong,
+                            backgroundColor: tokens.bgPrimary,
+                          }}
+                        >
+                          {si.atmosphere && si.atmosphere.trim() && (
+                            <div className="flex flex-col gap-2">
+                              <span
+                                className="font-mono text-[11px] font-bold uppercase tracking-widest"
+                                style={{color: tokens.accent}}
+                              >
+                                Atmosfera & Experiência
+                              </span>
+                              <p
+                                className="font-display text-lg md:text-xl font-bold leading-snug text-pretty"
+                                style={{color: tokens.textPrimary}}
+                              >
+                                {si.atmosphere}
+                              </p>
+                            </div>
+                          )}
+                          {si.experience && si.experience.trim() && (
+                            <p
+                              className="font-body text-sm leading-relaxed text-pretty pt-2 border-t"
+                              style={{
+                                color: tokens.textMuted,
+                                borderColor: tokens.borderPrimary,
+                              }}
+                            >
+                              {si.experience}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      {si.highlights.length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                          {si.highlights.map((highlight, idx) => (
+                            <div
+                              key={`${highlight}-${idx}`}
+                              className={`flex items-start gap-3 px-4 py-3 ${borderWidthClass} ${radiusClass}`}
+                              style={{
+                                borderColor: tokens.borderPrimary,
+                                backgroundColor: tokens.bgPrimary,
+                              }}
+                            >
+                              <span
+                                className="font-mono text-[11px] font-bold tabular-nums shrink-0 mt-0.5"
+                                style={{color: tokens.accent}}
+                              >
+                                {String(idx + 1).padStart(2, '0')}
+                              </span>
+                              <span
+                                className="font-body text-sm leading-snug"
+                                style={{color: tokens.textPrimary}}
+                              >
+                                {highlight}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                ))}
+                );
+              })()
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+                <div className="lg:col-span-4 flex flex-col gap-4">
+                  <span
+                    className="font-mono text-xs font-bold uppercase tracking-widest"
+                    style={{color: tokens.accent}}
+                  >
+                    {project.sonicKicker}
+                  </span>
+                  <h2 className="font-display text-3xl md:text-4xl font-extrabold uppercase tracking-tight leading-tight">
+                    {project.sonicTitle}
+                  </h2>
+                  <p className="font-mono text-xs uppercase tracking-widest pt-2" style={{color: tokens.textMuted}}>
+                    {project.sonicCardLabel}
+                  </p>
+                </div>
+
+                <div
+                  className={`lg:col-span-8 ${
+                    project.sonicLayout === 'GRID_2X2'
+                      ? 'grid grid-cols-1 sm:grid-cols-2 gap-5'
+                      : 'flex flex-col gap-4'
+                  }`}
+                >
+                  {project.sonicPillars.map((pillar) => (
+                    <div
+                      key={pillar.sortOrder}
+                      className={`${borderWidthClass} ${radiusClass} p-6 flex flex-col gap-3`}
+                      style={{
+                        borderColor: tokens.borderPrimary,
+                        backgroundColor: tokens.bgPrimary,
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-4 font-mono text-[11px] uppercase tracking-widest">
+                        <span style={{color: tokens.accent}}>{pillar.indexLabel}</span>
+                        <span style={{color: tokens.textMuted}}>{pillar.title}</span>
+                      </div>
+                      <p className="font-display text-xl md:text-2xl font-bold uppercase tracking-tight">
+                        {pillar.value ?? 'A DEFINIR'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </section>
 

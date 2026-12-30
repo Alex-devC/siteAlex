@@ -1,6 +1,7 @@
 import {useState, type ReactNode} from 'react';
 import {
   ArrowLeft,
+  AudioLines,
   Disc3,
   FolderKanban,
   Globe,
@@ -87,6 +88,13 @@ export function AdminShell({
       path: '/config/projetos',
       Icon: FolderKanban,
       active: currentPath.startsWith('/config/projetos'),
+    },
+    {
+      key: 'sound-identity',
+      label: 'Identidade Sonora',
+      path: '/config/identidade-sonora',
+      Icon: AudioLines,
+      active: currentPath.startsWith('/config/identidade-sonora'),
     },
     {
       key: 'catalog',

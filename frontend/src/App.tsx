@@ -12,6 +12,7 @@ import {
   AdminVersionTypesPage,
 } from './pages/admin/SecondaryModulesPages';
 import {PublishTrackWizardPage} from './pages/admin/PublishTrackWizardPage';
+import {SoundIdentityPage} from './pages/admin/SoundIdentityPage';
 import {TrackDetailPage} from './pages/admin/TrackDetailPage';
 import {TrackEditHubPage} from './pages/admin/TrackEditHubPage';
 import {TrackFormPage} from './pages/admin/TrackFormPage';
@@ -188,6 +189,9 @@ export default function App() {
   }
   if (currentPath === '/config/projetos') {
     return <AdminProjectsPage currentPath={currentPath} onNavigate={navigate} />;
+  }
+  if (currentPath === '/config/identidade-sonora') {
+    return <SoundIdentityPage currentPath={currentPath} onNavigate={navigate} />;
   }
   if (currentPath === '/config/gravacoes') {
     return <AdminRecordingsPage currentPath={currentPath} onNavigate={navigate} />;

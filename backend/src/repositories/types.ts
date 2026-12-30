@@ -149,6 +149,7 @@ export interface PublicProjectDetailDTO {
     presaveUrl: string | null;
     coverUrl: string | null;
   }>;
+  soundIdentity?: import('../soundIdentity/soundIdentity.types.js').PublicSoundIdentityDTO | null;
 }
 
 export interface CreateDjAccessRequestInput {

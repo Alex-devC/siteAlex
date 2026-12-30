@@ -192,6 +192,31 @@ export interface PublicProjectDetailDTO {
     presaveUrl: string | null;
     coverUrl: string | null;
   }>;
+  soundIdentity?: PublicSoundIdentityDTO | null;
+}
+
+export interface PublicSoundIdentityGenreDTO {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+}
+
+export interface PublicSoundIdentityDTO {
+  projectSlug: string;
+  projectName: string;
+  sectionTitle: string;
+  essence: string;
+  influences: string | null;
+  productionCharacteristics: string | null;
+  vocals: string | null;
+  instrumentation: string | null;
+  atmosphere: string | null;
+  experience: string | null;
+  highlights: string[];
+  primaryGenres: PublicSoundIdentityGenreDTO[];
+  secondaryGenres: PublicSoundIdentityGenreDTO[];
+  updatedAt: string;
 }
 
 export interface CreateDjAccessRequestPayload {

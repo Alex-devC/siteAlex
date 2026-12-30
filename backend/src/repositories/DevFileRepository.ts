@@ -6,6 +6,7 @@ import {SEED_COLLECTIVE, SEED_PROJECTS, type SeedAsset, type SeedProject} from '
 import {getMediaAssetById} from '../media/mediaAssetRegistry.js';
 import {LocalStorageProvider} from '../storage/LocalStorageProvider.js';
 import {isPublicRelativePath} from '../storage/storagePaths.js';
+import {getSoundIdentityService} from '../soundIdentity/index.js';
 import {buildPublicProjectCatalogView} from './publicCatalogMapper.js';
 import type {
   CreateDjAccessRequestInput,
@@ -255,6 +256,13 @@ export class DevFileRepository implements PublicDataRepository {
             streamingUrl: null,
           }));
 
+    let soundIdentity = null;
+    try {
+      soundIdentity = await getSoundIdentityService().getPublicByProjectSlug(project.slug);
+    } catch {
+      soundIdentity = null;
+    }
+
     return {
       slug: project.slug,
       displayOrder: project.displayOrder,
@@ -289,6 +297,7 @@ export class DevFileRepository implements PublicDataRepository {
       featuredRelease: catalogView.featuredRelease,
       tracks,
       upcomingReleases: catalogView.upcomingReleases,
+      soundIdentity,
     };
   }
 

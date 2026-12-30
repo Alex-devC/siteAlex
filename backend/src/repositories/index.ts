@@ -2,6 +2,7 @@ import {getEnv, requireDatabaseUrl} from '../config/env.js';
 import {getPrismaClient} from '../db/prisma.js';
 import type {ThemeTokens} from '../db/seedData.js';
 import {isPublicRelativePath} from '../storage/storagePaths.js';
+import {getSoundIdentityService} from '../soundIdentity/index.js';
 import {buildPublicProjectCatalogView} from './publicCatalogMapper.js';
 import type {
   CreateDjAccessRequestInput,
@@ -319,6 +320,7 @@ export class PrismaPublicRepository implements PublicDataRepository {
       featuredRelease: catalogView.featuredRelease,
       tracks: catalogView.tracks,
       upcomingReleases: catalogView.upcomingReleases,
+      soundIdentity: await getSoundIdentityService().getPublicByProjectSlug(row.slug),
     };
   }
 
