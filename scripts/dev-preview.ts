@@ -12,6 +12,7 @@ import path from 'node:path';
 import {createServer as createViteServer} from 'vite';
 import {createApp} from '../backend/src/app.js';
 import {loadEnv} from '../backend/src/config/env.js';
+import {startPrismaKeepAlive} from '../backend/src/db/prisma.js';
 import {errorHandler} from '../backend/src/middlewares/errorHandler.js';
 import {LocalStorageProvider} from '../backend/src/storage/LocalStorageProvider.js';
 
@@ -69,6 +70,8 @@ async function startPreview(): Promise<void> {
 
   app.use(vite.middlewares);
   app.use(errorHandler);
+
+  startPrismaKeepAlive();
 
   app.listen(env.PORT, env.HOST, () => {
     console.log(

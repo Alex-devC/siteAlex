@@ -686,6 +686,15 @@ export class CatalogService {
         code: 'INVALID_SLUG',
       });
     }
+    if (input.upc) {
+      const existingReleases = await this.repo.listReleases();
+      if (existingReleases.some((r) => r.upc === input.upc)) {
+        throw new AppError('Este UPC/EAN já está cadastrado em outro lançamento.', {
+          statusCode: 409,
+          code: 'UNIQUE_CONFLICT',
+        });
+      }
+    }
     return this.repo.createRelease({
       ...input,
       slug,
@@ -697,9 +706,18 @@ export class CatalogService {
     id: string,
     input: Omit<UpdateReleaseData, 'releaseDate'> & {releaseDate?: string | Date | null}
   ): Promise<ReleaseDTO> {
-    await this.getReleaseById(id);
+    const existing = await this.getReleaseById(id);
     if (input.projectId) {
       await this.requireProject(input.projectId);
+    }
+    if (input.upc !== undefined && input.upc !== null && input.upc !== existing.upc) {
+      const allReleases = await this.repo.listReleases();
+      if (allReleases.some((r) => r.id !== id && r.upc === input.upc)) {
+        throw new AppError('Este UPC/EAN já está cadastrado em outro lançamento.', {
+          statusCode: 409,
+          code: 'UNIQUE_CONFLICT',
+        });
+      }
     }
     const {releaseDate, ...rest} = input;
     return this.repo.updateRelease(id, {

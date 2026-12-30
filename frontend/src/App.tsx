@@ -13,6 +13,7 @@ import {
 } from './pages/admin/SecondaryModulesPages';
 import {PublishTrackWizardPage} from './pages/admin/PublishTrackWizardPage';
 import {TrackDetailPage} from './pages/admin/TrackDetailPage';
+import {TrackEditHubPage} from './pages/admin/TrackEditHubPage';
 import {TrackFormPage} from './pages/admin/TrackFormPage';
 import {DjNetworkPage} from './pages/DjNetworkPage';
 import {HomePage} from './pages/HomePage';
@@ -240,15 +241,12 @@ export default function App() {
   const editMatch = currentPath.match(/^\/config\/catalogo\/([^/]+)\/editar$/);
   if (editMatch) {
     const rawId = decodeURIComponent(editMatch[1]);
+    const params = new URLSearchParams(route.search);
     return (
-      <TrackFormPage
+      <TrackEditHubPage
         currentPath={currentPath}
-        mode="edit"
         trackId={rawId}
-        onSuccess={(saved, msg) => {
-          setAdminFlash(msg);
-          navigate(`/config/catalogo/${saved.id}`);
-        }}
+        initialTab={params.get('tab') ?? undefined}
         onNavigate={navigate}
       />
     );

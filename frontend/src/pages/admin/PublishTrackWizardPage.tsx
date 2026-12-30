@@ -172,6 +172,51 @@ export function PublishTrackWizardPage({
   const [trackNumber, setTrackNumber] = useState(1);
   const [extraRecordingIds, setExtraRecordingIds] = useState<string[]>([]);
 
+  // Campos editáveis quando gravando/editando uma gravação existente
+  const [existingRecTitle, setExistingRecTitle] = useState('');
+  const [existingRecIsrc, setExistingRecIsrc] = useState('');
+  const [existingRecStatus, setExistingRecStatus] = useState<RecordingStatus>('DRAFT');
+  const [existingRecRecordedAt, setExistingRecRecordedAt] = useState('');
+  const [existingRecNotes, setExistingRecNotes] = useState('');
+  const [existingRecBaseline, setExistingRecBaseline] = useState<{
+    id: string;
+    title: string;
+    isrc: string;
+    status: RecordingStatus;
+    recordedAt: string;
+    notes: string;
+  } | null>(null);
+
+  // Campos editáveis quando selecionando um lançamento existente
+  const [existingRelTitle, setExistingRelTitle] = useState('');
+  const [existingRelType, setExistingRelType] = useState<ReleaseType>('SINGLE');
+  const [existingRelStatus, setExistingRelStatus] = useState<ReleaseStatus>('DRAFT');
+  const [existingRelDate, setExistingRelDate] = useState('');
+  const [existingRelFeatured, setExistingRelFeatured] = useState(false);
+  const [existingRelCountdown, setExistingRelCountdown] = useState(false);
+  const [existingRelUpc, setExistingRelUpc] = useState('');
+  const [existingRelCatalogNumber, setExistingRelCatalogNumber] = useState('');
+  const [existingRelDistributor, setExistingRelDistributor] = useState('');
+  const [existingRelDescription, setExistingRelDescription] = useState('');
+  const [existingRelPresaveUrl, setExistingRelPresaveUrl] = useState('');
+  const [existingRelSmartlinkUrl, setExistingRelSmartlinkUrl] = useState('');
+  const [existingRelBaseline, setExistingRelBaseline] = useState<{
+    id: string;
+    title: string;
+    releaseType: ReleaseType;
+    status: ReleaseStatus;
+    releaseDate: string;
+    isFeatured: boolean;
+    showCountdown: boolean;
+    upc: string;
+    catalogNumber: string;
+    distributorName: string;
+    description: string;
+    presaveUrl: string;
+    smartlinkUrl: string;
+  } | null>(null);
+  const releaseAutoSelectedRef = useRef(false);
+
   // Rastreia se o wizard finalizou para não apagar arquivos já consumidos no unmount
   const completedRef = useRef(false);
   const activeAudioStagingRef = useRef<string | null>(null);
@@ -231,9 +276,13 @@ export function PublishTrackWizardPage({
           setAccessLevel(loadedTrack.accessLevel);
           setAllowLocalPlayback(loadedTrack.allowLocalPlayback);
           setAllowDownload(loadedTrack.allowDownload);
-          if (loadedTrack.recordings.length > 0) {
+          if (loadedTrack.recordings.length === 1) {
             setRecordingMode('existing');
             setSelectedExistingRecordingId(loadedTrack.recordings[0].id);
+          } else if (loadedTrack.recordings.length > 1) {
+            // Não pré-seleciona automaticamente quando existem múltiplas gravações
+            setRecordingMode('existing');
+            setSelectedExistingRecordingId('');
           }
         } else if (prefill?.projectId) {
           setProjectId(prefill.projectId);
@@ -314,6 +363,86 @@ export function PublishTrackWizardPage({
     [projectReleases, selectedExistingReleaseId]
   );
 
+  // Quando uma música existente já possui exatamente 1 lançamento vinculado, seleciona-o explicitamente.
+  useEffect(() => {
+    if (releaseAutoSelectedRef.current || !existingTrack || projectReleases.length === 0) return;
+    const linkedIds = Array.from(
+      new Set(existingTrack.recordings.flatMap((r) => r.releaseLinks.map((l) => l.releaseId)))
+    ).filter((rid) => projectReleases.some((pr) => pr.id === rid));
+    releaseAutoSelectedRef.current = true;
+    if (linkedIds.length === 1) {
+      setReleaseMode('existing');
+      setSelectedExistingReleaseId(linkedIds[0]);
+    } else if (linkedIds.length > 1) {
+      setReleaseMode('existing');
+      setSelectedExistingReleaseId('');
+    }
+  }, [existingTrack, projectReleases]);
+
+  // Sincroniza campos editáveis sempre que a gravação existente selecionada mudar
+  useEffect(() => {
+    if (!selectedExistingRecording) {
+      setExistingRecBaseline(null);
+      return;
+    }
+    if (existingRecBaseline?.id === selectedExistingRecording.id) return;
+    const snap = {
+      id: selectedExistingRecording.id,
+      title: selectedExistingRecording.title,
+      isrc: selectedExistingRecording.isrc ?? '',
+      status: selectedExistingRecording.status,
+      recordedAt: selectedExistingRecording.recordedAt
+        ? selectedExistingRecording.recordedAt.slice(0, 10)
+        : '',
+      notes: selectedExistingRecording.notes ?? '',
+    };
+    setExistingRecBaseline(snap);
+    setExistingRecTitle(snap.title);
+    setExistingRecIsrc(snap.isrc);
+    setExistingRecStatus(snap.status);
+    setExistingRecRecordedAt(snap.recordedAt);
+    setExistingRecNotes(snap.notes);
+  }, [selectedExistingRecording, existingRecBaseline?.id]);
+
+  // Sincroniza campos editáveis sempre que o lançamento existente selecionado mudar
+  useEffect(() => {
+    if (!selectedExistingRelease) {
+      setExistingRelBaseline(null);
+      return;
+    }
+    if (existingRelBaseline?.id === selectedExistingRelease.id) return;
+    const snap = {
+      id: selectedExistingRelease.id,
+      title: selectedExistingRelease.title,
+      releaseType: selectedExistingRelease.releaseType ?? 'SINGLE',
+      status: selectedExistingRelease.status,
+      releaseDate: selectedExistingRelease.releaseDate
+        ? selectedExistingRelease.releaseDate.slice(0, 10)
+        : '',
+      isFeatured: selectedExistingRelease.isFeatured,
+      showCountdown: selectedExistingRelease.showCountdown,
+      upc: selectedExistingRelease.upc ?? '',
+      catalogNumber: selectedExistingRelease.catalogNumber ?? '',
+      distributorName: selectedExistingRelease.distributorName ?? '',
+      description: selectedExistingRelease.description ?? '',
+      presaveUrl: selectedExistingRelease.presaveUrl ?? '',
+      smartlinkUrl: selectedExistingRelease.smartlinkUrl ?? '',
+    };
+    setExistingRelBaseline(snap);
+    setExistingRelTitle(snap.title);
+    setExistingRelType(snap.releaseType);
+    setExistingRelStatus(snap.status);
+    setExistingRelDate(snap.releaseDate);
+    setExistingRelFeatured(snap.isFeatured);
+    setExistingRelCountdown(snap.showCountdown);
+    setExistingRelUpc(snap.upc);
+    setExistingRelCatalogNumber(snap.catalogNumber);
+    setExistingRelDistributor(snap.distributorName);
+    setExistingRelDescription(snap.description);
+    setExistingRelPresaveUrl(snap.presaveUrl);
+    setExistingRelSmartlinkUrl(snap.smartlinkUrl);
+  }, [selectedExistingRelease, existingRelBaseline?.id]);
+
   const effectiveDurationSeconds =
     stagedAudio?.metadata.durationSeconds ??
     selectedExistingRecording?.durationSeconds ??
@@ -321,24 +450,27 @@ export function PublishTrackWizardPage({
     null;
 
   const isPubliclyVisibleResult = useMemo(() => {
-    const tStatus = trackMode === 'existing' ? existingTrack?.status : trackStatus;
-    const tAccess = trackMode === 'existing' ? existingTrack?.accessLevel : accessLevel;
+    const tStatus = trackStatus;
+    const tAccess = accessLevel;
     const hasRec = recordingMode !== 'skip';
     const relStatus =
       releaseMode === 'create'
         ? releaseStatus
         : releaseMode === 'existing'
-          ? selectedExistingRelease?.status
+          ? existingRelBaseline?.id === selectedExistingReleaseId
+            ? existingRelStatus
+            : selectedExistingRelease?.status
           : null;
     return tStatus === 'PUBLISHED' && tAccess === 'PUBLIC' && hasRec && relStatus === 'RELEASED';
   }, [
-    trackMode,
-    existingTrack,
     trackStatus,
     accessLevel,
     recordingMode,
     releaseMode,
     releaseStatus,
+    existingRelBaseline?.id,
+    selectedExistingReleaseId,
+    existingRelStatus,
     selectedExistingRelease,
   ]);
 
@@ -553,10 +685,98 @@ export function PublishTrackWizardPage({
     setSubmitting(true);
     setStepError(null);
 
+    const buildExistingTrackPayload = () => {
+      const base: Extract<IntegratedPublishPayload['track'], {mode: 'existing'}> = {
+        mode: 'existing',
+        trackId: existingTrack!.id,
+      };
+      if (trackStatus !== existingTrack!.status) base.status = trackStatus;
+      if (accessLevel !== existingTrack!.accessLevel) base.accessLevel = accessLevel;
+      if (allowLocalPlayback !== existingTrack!.allowLocalPlayback) {
+        base.allowLocalPlayback = allowLocalPlayback;
+      }
+      if (allowDownload !== existingTrack!.allowDownload) base.allowDownload = allowDownload;
+      return base;
+    };
+
+    const buildExistingRecordingPayload = () => {
+      const base: Extract<IntegratedPublishPayload['recording'], {mode: 'existing'}> = {
+        mode: 'existing',
+        recordingId: selectedExistingRecordingId,
+      };
+      if (existingRecBaseline && existingRecBaseline.id === selectedExistingRecordingId) {
+        if (existingRecTitle.trim() && existingRecTitle.trim() !== existingRecBaseline.title) {
+          base.title = existingRecTitle.trim();
+        }
+        if (existingRecIsrc.trim() !== existingRecBaseline.isrc) {
+          base.isrc = existingRecIsrc.trim() || null;
+        }
+        if (existingRecStatus !== existingRecBaseline.status) {
+          base.status = existingRecStatus;
+        }
+        if (existingRecRecordedAt !== existingRecBaseline.recordedAt) {
+          base.recordedAt = existingRecRecordedAt || null;
+        }
+        if (existingRecNotes.trim() !== existingRecBaseline.notes) {
+          base.notes = existingRecNotes.trim() || null;
+        }
+      }
+      return base;
+    };
+
+    const buildExistingReleasePayload = () => {
+      const base: Extract<IntegratedPublishPayload['release'], {mode: 'existing'}> = {
+        mode: 'existing',
+        releaseId: selectedExistingReleaseId,
+        discNumber,
+        trackNumber,
+        replaceCover: replaceExistingReleaseCover,
+      };
+      if (existingRelBaseline && existingRelBaseline.id === selectedExistingReleaseId) {
+        if (existingRelTitle.trim() && existingRelTitle.trim() !== existingRelBaseline.title) {
+          base.title = existingRelTitle.trim();
+        }
+        if (existingRelType !== existingRelBaseline.releaseType) {
+          base.releaseType = existingRelType;
+        }
+        if (existingRelStatus !== existingRelBaseline.status) {
+          base.status = existingRelStatus;
+        }
+        if (existingRelFeatured !== existingRelBaseline.isFeatured) {
+          base.isFeatured = existingRelFeatured;
+        }
+        if (existingRelDate !== existingRelBaseline.releaseDate) {
+          base.releaseDate = existingRelDate || null;
+        }
+        if (existingRelCountdown !== existingRelBaseline.showCountdown) {
+          base.showCountdown = existingRelCountdown;
+        }
+        if (existingRelUpc.trim() !== existingRelBaseline.upc) {
+          base.upc = existingRelUpc.trim() || null;
+        }
+        if (existingRelCatalogNumber.trim() !== existingRelBaseline.catalogNumber) {
+          base.catalogNumber = existingRelCatalogNumber.trim() || null;
+        }
+        if (existingRelDistributor.trim() !== existingRelBaseline.distributorName) {
+          base.distributorName = existingRelDistributor.trim() || null;
+        }
+        if (existingRelDescription.trim() !== existingRelBaseline.description) {
+          base.description = existingRelDescription.trim() || null;
+        }
+        if (existingRelPresaveUrl.trim() !== existingRelBaseline.presaveUrl) {
+          base.presaveUrl = existingRelPresaveUrl.trim() || null;
+        }
+        if (existingRelSmartlinkUrl.trim() !== existingRelBaseline.smartlinkUrl) {
+          base.smartlinkUrl = existingRelSmartlinkUrl.trim() || null;
+        }
+      }
+      return base;
+    };
+
     const payload: IntegratedPublishPayload = {
       track:
         trackMode === 'existing' && existingTrack
-          ? {mode: 'existing', trackId: existingTrack.id}
+          ? buildExistingTrackPayload()
           : {
               mode: 'create',
               projectId,
@@ -581,7 +801,7 @@ export function PublishTrackWizardPage({
         recordingMode === 'skip'
           ? {mode: 'skip'}
           : recordingMode === 'existing'
-            ? {mode: 'existing', recordingId: selectedExistingRecordingId}
+            ? buildExistingRecordingPayload()
             : {
                 mode: 'create',
                 title: recordingTitle.trim(),
@@ -601,13 +821,7 @@ export function PublishTrackWizardPage({
         releaseMode === 'skip'
           ? {mode: 'skip'}
           : releaseMode === 'existing'
-            ? {
-                mode: 'existing',
-                releaseId: selectedExistingReleaseId,
-                discNumber,
-                trackNumber,
-                replaceCover: replaceExistingReleaseCover,
-              }
+            ? buildExistingReleasePayload()
             : {
                 mode: 'create',
                 title: releaseTitle.trim(),
@@ -785,15 +999,74 @@ export function PublishTrackWizardPage({
           {step === 'A' && (
             <div className="flex flex-col gap-5">
               {existingTrack && (
-                <div className="border border-signal/40 bg-signal/10 px-4 py-3 flex flex-col gap-1">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-signal font-bold">
-                    Usando música já cadastrada
-                  </span>
-                  <p className="font-body text-sm text-light-ink">
-                    <strong>{existingTrack.title}</strong> ({existingTrack.project?.name ?? 'Projeto'}) —{' '}
-                    {existingTrack.trackType === 'PRIMARY' ? 'Música Principal' : 'Versão Derivada'}.
-                    Você pode avançar para anexar áudio, gravação, capa ou lançamento sem duplicar a música.
-                  </p>
+                <div className="flex flex-col gap-4">
+                  <div className="border border-signal/40 bg-signal/10 px-4 py-3 flex flex-col gap-1">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-signal font-bold">
+                      Usando música já cadastrada
+                    </span>
+                    <p className="font-body text-sm text-light-ink">
+                      <strong>{existingTrack.title}</strong> ({existingTrack.project?.name ?? 'Projeto'}) —{' '}
+                      {existingTrack.trackType === 'PRIMARY' ? 'Música Principal' : 'Versão Derivada'}.
+                      Você pode ajustar status e permissões abaixo e completar gravação, ISRC, capa,
+                      UPC/EAN, pré-save e smartlink sem duplicar registros.
+                    </p>
+                  </div>
+
+                  <div className="border border-graphite-border bg-graphite p-4 flex flex-col gap-4">
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-signal">
+                      Status e permissões desta música (editáveis aqui)
+                    </span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <label className="flex flex-col gap-1.5">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                          Status
+                        </span>
+                        <select
+                          value={trackStatus}
+                          onChange={(e) => setTrackStatus(e.target.value as TrackStatus)}
+                          className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm text-light-ink"
+                        >
+                          <option value="DRAFT">Rascunho (DRAFT)</option>
+                          <option value="PUBLISHED">Publicada (PUBLISHED)</option>
+                          <option value="ARCHIVED">Arquivada (ARCHIVED)</option>
+                        </select>
+                      </label>
+                      <label className="flex flex-col gap-1.5">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                          Nível de acesso
+                        </span>
+                        <select
+                          value={accessLevel}
+                          onChange={(e) => setAccessLevel(e.target.value as ContentAccessLevel)}
+                          className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm text-light-ink"
+                        >
+                          <option value="PUBLIC">Público (PUBLIC)</option>
+                          <option value="DJ_ONLY">DJ Network (DJ_ONLY)</option>
+                          <option value="RESTRICTED">Restrito (RESTRICTED)</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div className="flex flex-wrap gap-6">
+                      <label className="inline-flex items-center gap-2 text-xs text-light-ink cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={allowLocalPlayback}
+                          onChange={(e) => setAllowLocalPlayback(e.target.checked)}
+                          className="accent-signal"
+                        />
+                        Permitir reprodução local (streaming)
+                      </label>
+                      <label className="inline-flex items-center gap-2 text-xs text-light-ink cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={allowDownload}
+                          onChange={(e) => setAllowDownload(e.target.checked)}
+                          className="accent-signal"
+                        />
+                        Permitir download
+                      </label>
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -1400,24 +1673,106 @@ export function PublishTrackWizardPage({
               )}
 
               {recordingMode === 'existing' && (
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
-                    Selecionar gravação existente *
-                  </span>
-                  <select
-                    value={selectedExistingRecordingId}
-                    onChange={(e) => setSelectedExistingRecordingId(e.target.value)}
-                    className="bg-graphite border border-graphite-border px-3 py-2.5 text-sm text-light-ink"
-                  >
-                    <option value="">Escolha uma gravação…</option>
-                    {(existingTrack ? existingTrack.recordings : allRecordings).map((rec) => (
-                      <option key={rec.id} value={rec.id}>
-                        {rec.title} {rec.isrc ? `· ISRC: ${rec.isrc}` : '· Sem ISRC'}{' '}
-                        {rec.durationSeconds ? `· ${formatDuration(rec.durationSeconds)}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <div className="flex flex-col gap-4">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                      Selecionar gravação existente *
+                    </span>
+                    <select
+                      value={selectedExistingRecordingId}
+                      onChange={(e) => setSelectedExistingRecordingId(e.target.value)}
+                      className="bg-graphite border border-graphite-border px-3 py-2.5 text-sm text-light-ink"
+                    >
+                      <option value="">Escolha uma gravação…</option>
+                      {(existingTrack ? existingTrack.recordings : allRecordings).map((rec) => (
+                        <option key={rec.id} value={rec.id}>
+                          {rec.title} {rec.isrc ? `· ISRC: ${rec.isrc}` : '· Sem ISRC'}{' '}
+                          {rec.durationSeconds ? `· ${formatDuration(rec.durationSeconds)}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  {existingTrack &&
+                    existingTrack.recordings.length > 1 &&
+                    !selectedExistingRecordingId && (
+                      <div className="border border-amber-500/40 bg-amber-950/20 px-4 py-2.5 text-xs text-amber-200">
+                        Esta música possui {existingTrack.recordings.length} gravações. Selecione
+                        explicitamente qual deseja editar ou vincular — nenhuma foi escolhida
+                        automaticamente.
+                      </div>
+                    )}
+
+                  {selectedExistingRecording && (
+                    <div className="border border-graphite-border bg-graphite p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <span className="md:col-span-2 font-mono text-[10px] uppercase tracking-widest text-signal">
+                        Editar dados e ISRC da gravação selecionada (sem recriar)
+                      </span>
+                      <label className="flex flex-col gap-1.5">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                          Título da gravação
+                        </span>
+                        <input
+                          type="text"
+                          value={existingRecTitle}
+                          onChange={(e) => setExistingRecTitle(e.target.value)}
+                          className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm text-light-ink"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1.5">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                          ISRC (pertence à gravação / fonograma)
+                        </span>
+                        <input
+                          type="text"
+                          value={existingRecIsrc}
+                          onChange={(e) => setExistingRecIsrc(e.target.value.toUpperCase())}
+                          placeholder="Ex.: BRXXX2600001 (vazio limpa)"
+                          className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm font-mono text-light-ink"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1.5">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                          Status da gravação
+                        </span>
+                        <select
+                          value={existingRecStatus}
+                          onChange={(e) =>
+                            setExistingRecStatus(e.target.value as RecordingStatus)
+                          }
+                          className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm text-light-ink"
+                        >
+                          <option value="DRAFT">Rascunho</option>
+                          <option value="MASTERED">Masterizada</option>
+                          <option value="RELEASED">Lançada</option>
+                          <option value="ARCHIVED">Arquivada</option>
+                        </select>
+                      </label>
+                      <label className="flex flex-col gap-1.5">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                          Data de gravação
+                        </span>
+                        <input
+                          type="date"
+                          value={existingRecRecordedAt}
+                          onChange={(e) => setExistingRecRecordedAt(e.target.value)}
+                          className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm font-mono text-light-ink"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1.5 md:col-span-2">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                          Observações técnicas
+                        </span>
+                        <textarea
+                          rows={2}
+                          value={existingRecNotes}
+                          onChange={(e) => setExistingRecNotes(e.target.value)}
+                          className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm text-light-ink resize-y"
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
               )}
 
               {recordingMode === 'skip' && (
@@ -1757,10 +2112,185 @@ export function PublishTrackWizardPage({
                       {projectReleases.map((rel) => (
                         <option key={rel.id} value={rel.id}>
                           {rel.title} · {rel.releaseType ?? 'Lançamento'} · {rel.status}
+                          {rel.upc ? ` · UPC: ${rel.upc}` : ''}
                         </option>
                       ))}
                     </select>
                   </label>
+
+                  {selectedExistingRelease && (
+                    <div className="border border-graphite-border bg-graphite p-4 flex flex-col gap-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] uppercase tracking-widest text-signal">
+                          Editar UPC/EAN, pré-save, smartlink e metadados do lançamento selecionado
+                        </span>
+                        {selectedExistingRelease.coverAsset?.publicUrl && (
+                          <img
+                            src={selectedExistingRelease.coverAsset.publicUrl}
+                            alt="Capa atual"
+                            className="w-10 h-10 object-cover border border-graphite-border"
+                          />
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <label className="flex flex-col gap-1.5">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                            UPC/EAN (pertence ao Release)
+                          </span>
+                          <input
+                            type="text"
+                            value={existingRelUpc}
+                            onChange={(e) => setExistingRelUpc(e.target.value)}
+                            placeholder="Vazio limpa o UPC"
+                            className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm font-mono text-light-ink"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1.5">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                            Número de catálogo
+                          </span>
+                          <input
+                            type="text"
+                            value={existingRelCatalogNumber}
+                            onChange={(e) => setExistingRelCatalogNumber(e.target.value)}
+                            className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm font-mono text-light-ink"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <label className="flex flex-col gap-1.5">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                            URL de pré-save (presaveUrl)
+                          </span>
+                          <input
+                            type="url"
+                            value={existingRelPresaveUrl}
+                            onChange={(e) => setExistingRelPresaveUrl(e.target.value)}
+                            placeholder="https://... (vazio limpa)"
+                            className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm text-light-ink"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1.5">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                            Smartlink (smartlinkUrl)
+                          </span>
+                          <input
+                            type="url"
+                            value={existingRelSmartlinkUrl}
+                            onChange={(e) => setExistingRelSmartlinkUrl(e.target.value)}
+                            placeholder="https://... (vazio limpa)"
+                            className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm text-light-ink"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <label className="flex flex-col gap-1.5">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                            Título do lançamento
+                          </span>
+                          <input
+                            type="text"
+                            value={existingRelTitle}
+                            onChange={(e) => setExistingRelTitle(e.target.value)}
+                            className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm text-light-ink"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1.5">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                            Formato
+                          </span>
+                          <select
+                            value={existingRelType}
+                            onChange={(e) => setExistingRelType(e.target.value as ReleaseType)}
+                            className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm text-light-ink"
+                          >
+                            <option value="SINGLE">Single</option>
+                            <option value="EP">EP</option>
+                            <option value="ALBUM">Álbum</option>
+                            <option value="REMIX_PACK">Pacote de remixes</option>
+                            <option value="OTHER">Outro</option>
+                          </select>
+                        </label>
+                        <label className="flex flex-col gap-1.5">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                            Status
+                          </span>
+                          <select
+                            value={existingRelStatus}
+                            onChange={(e) => setExistingRelStatus(e.target.value as ReleaseStatus)}
+                            className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm text-light-ink"
+                          >
+                            <option value="DRAFT">Rascunho</option>
+                            <option value="UPCOMING">Em breve (pré-save)</option>
+                            <option value="RELEASED">Lançado</option>
+                            <option value="ARCHIVED">Arquivado</option>
+                          </select>
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <label className="flex flex-col gap-1.5">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                            Data de lançamento
+                          </span>
+                          <input
+                            type="date"
+                            value={existingRelDate}
+                            onChange={(e) => setExistingRelDate(e.target.value)}
+                            className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm font-mono text-light-ink"
+                          />
+                        </label>
+                        <label className="flex flex-col gap-1.5">
+                          <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                            Distribuidora
+                          </span>
+                          <input
+                            type="text"
+                            value={existingRelDistributor}
+                            onChange={(e) => setExistingRelDistributor(e.target.value)}
+                            className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm text-light-ink"
+                          />
+                        </label>
+                      </div>
+
+                      <label className="flex flex-col gap-1.5">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                          Descrição
+                        </span>
+                        <textarea
+                          rows={2}
+                          value={existingRelDescription}
+                          onChange={(e) => setExistingRelDescription(e.target.value)}
+                          className="bg-graphite-elevated border border-graphite-border px-3 py-2 text-sm text-light-ink"
+                        />
+                      </label>
+
+                      <div className="flex flex-wrap gap-6">
+                        <label className="inline-flex items-center gap-2 text-xs text-light-ink cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={existingRelFeatured}
+                            onChange={(e) => setExistingRelFeatured(e.target.checked)}
+                            className="accent-signal"
+                          />
+                          Em destaque no projeto
+                        </label>
+                        <label className="inline-flex items-center gap-2 text-xs text-light-ink cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={existingRelCountdown}
+                            onChange={(e) => setExistingRelCountdown(e.target.checked)}
+                            className="accent-signal"
+                          />
+                          Exibir contagem regressiva
+                        </label>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-2 gap-3 max-w-xs">
                     <label className="flex flex-col gap-1.5">
                       <span className="font-mono text-[11px] uppercase text-light-ink-muted">
@@ -1912,10 +2442,13 @@ export function PublishTrackWizardPage({
                     ) : recordingMode === 'existing' ? (
                       <>
                         <p className="font-body text-sm font-bold text-light-ink">
-                          {selectedExistingRecording?.title ?? 'Gravação existente'}
+                          {existingRecTitle.trim() ||
+                            selectedExistingRecording?.title ||
+                            'Gravação existente'}
                         </p>
                         <p className="font-mono text-[10px] text-light-ink-muted">
-                          ISRC: {selectedExistingRecording?.isrc ?? 'Não informado'}
+                          ISRC: {existingRecIsrc.trim() || 'Não informado'} · Status:{' '}
+                          {existingRecStatus}
                         </p>
                       </>
                     ) : (
@@ -1948,11 +2481,27 @@ export function PublishTrackWizardPage({
                     ) : releaseMode === 'existing' ? (
                       <>
                         <p className="font-body text-sm font-bold text-light-ink">
-                          {selectedExistingRelease?.title ?? 'Lançamento existente'}
+                          {existingRelTitle.trim() ||
+                            selectedExistingRelease?.title ||
+                            'Lançamento existente'}
                         </p>
                         <p className="font-mono text-[10px] text-light-ink-muted">
-                          Disco {discNumber}, Faixa {trackNumber}
+                          Disco {discNumber}, Faixa {trackNumber} · {existingRelStatus}
+                          {existingRelUpc.trim() ? ` · UPC: ${existingRelUpc.trim()}` : ''}
                         </p>
+                        {(existingRelPresaveUrl.trim() || existingRelSmartlinkUrl.trim()) && (
+                          <p className="font-mono text-[10px] text-light-ink-muted break-all">
+                            {existingRelPresaveUrl.trim()
+                              ? `Pré-save: ${existingRelPresaveUrl.trim()}`
+                              : ''}
+                            {existingRelPresaveUrl.trim() && existingRelSmartlinkUrl.trim()
+                              ? ' · '
+                              : ''}
+                            {existingRelSmartlinkUrl.trim()
+                              ? `Smartlink: ${existingRelSmartlinkUrl.trim()}`
+                              : ''}
+                          </p>
+                        )}
                       </>
                     ) : (
                       <>
@@ -1960,8 +2509,16 @@ export function PublishTrackWizardPage({
                         <p className="font-mono text-[10px] text-light-ink-muted">
                           {releaseType} · {releaseStatus}
                           {releaseDate ? ` · ${releaseDate}` : ''}
+                          {upc.trim() ? ` · UPC: ${upc.trim()}` : ''}
                           {isFeatured ? ' · Em destaque' : ''}
                         </p>
+                        {(presaveUrl.trim() || smartlinkUrl.trim()) && (
+                          <p className="font-mono text-[10px] text-light-ink-muted break-all">
+                            {presaveUrl.trim() ? `Pré-save: ${presaveUrl.trim()}` : ''}
+                            {presaveUrl.trim() && smartlinkUrl.trim() ? ' · ' : ''}
+                            {smartlinkUrl.trim() ? `Smartlink: ${smartlinkUrl.trim()}` : ''}
+                          </p>
+                        )}
                         {extraRecordingIds.length > 0 && (
                           <p className="font-mono text-[10px] text-light-ink-muted">
                             + {extraRecordingIds.length} gravação(ões) extra(s) vinculada(s)

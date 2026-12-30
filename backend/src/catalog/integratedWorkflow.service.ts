@@ -216,8 +216,9 @@ export async function executeIntegratedPublish(
     trackExisting = await catalog.getTrackById(input.track.trackId, false);
     projectId = trackExisting.projectId;
     projectSlug = trackExisting.project?.slug ?? '';
-    trackAccessLevel = trackExisting.accessLevel;
-    trackAllowLocalPlayback = trackExisting.allowLocalPlayback;
+    trackAccessLevel = input.track.accessLevel ?? trackExisting.accessLevel;
+    trackAllowLocalPlayback =
+      input.track.allowLocalPlayback ?? trackExisting.allowLocalPlayback;
     trackWorkId = trackExisting.workId;
     if (!projectSlug) {
       const projects = await catalog.listProjects();
@@ -299,6 +300,25 @@ export async function executeIntegratedPublish(
         code: 'RECORDING_TRACK_MISMATCH',
       });
     }
+    if (input.recording.isrc !== undefined && input.recording.isrc !== null) {
+      normalizedIsrc = normalizeIsrc(input.recording.isrc);
+      if (!isValidIsrc(normalizedIsrc)) {
+        throw new AppError('ISRC inválido. Esperado formato ISO 3901 (ex.: BRXXX2600001).', {
+          statusCode: 400,
+          code: 'INVALID_ISRC',
+        });
+      }
+      if (normalizedIsrc !== existingRecording.isrc) {
+        const existingWithIsrc = await catalog.listRecordings({isrc: normalizedIsrc});
+        const conflict = existingWithIsrc.find((r) => r.id !== existingRecording!.id);
+        if (conflict) {
+          throw new AppError(`O ISRC ${normalizedIsrc} já está associado a outra gravação.`, {
+            statusCode: 409,
+            code: 'DUPLICATE_ISRC',
+          });
+        }
+      }
+    }
   } else if (input.recording.mode === 'create' && input.recording.isrc) {
     normalizedIsrc = normalizeIsrc(input.recording.isrc);
     if (!isValidIsrc(normalizedIsrc)) {
@@ -336,6 +356,20 @@ export async function executeIntegratedPublish(
         statusCode: 400,
         code: 'RELEASE_PROJECT_MISMATCH',
       });
+    }
+    if (
+      input.release.upc !== undefined &&
+      input.release.upc !== null &&
+      input.release.upc !== existingRelease.upc
+    ) {
+      const targetUpc = input.release.upc;
+      const allReleases = await catalog.listReleases();
+      if (allReleases.some((r) => r.id !== existingRelease!.id && r.upc === targetUpc)) {
+        throw new AppError('Este UPC/EAN já está cadastrado em outro lançamento.', {
+          statusCode: 409,
+          code: 'UNIQUE_CONFLICT',
+        });
+      }
     }
   }
 
@@ -617,10 +651,26 @@ export async function executeIntegratedPublish(
           let trackId: string;
           if (input.track.mode === 'existing') {
             trackId = input.track.trackId;
+            const trackUpdate: Prisma.TrackUpdateInput = {};
             if (detectedDurationSeconds !== null && trackExisting?.durationSeconds === null) {
+              trackUpdate.durationSeconds = detectedDurationSeconds;
+            }
+            if (input.track.status !== undefined) {
+              trackUpdate.status = input.track.status;
+            }
+            if (input.track.accessLevel !== undefined) {
+              trackUpdate.accessLevel = input.track.accessLevel;
+            }
+            if (input.track.allowLocalPlayback !== undefined) {
+              trackUpdate.allowLocalPlayback = input.track.allowLocalPlayback;
+            }
+            if (input.track.allowDownload !== undefined) {
+              trackUpdate.allowDownload = input.track.allowDownload;
+            }
+            if (Object.keys(trackUpdate).length > 0) {
               await tx.track.update({
                 where: {id: trackId},
-                data: {durationSeconds: detectedDurationSeconds},
+                data: trackUpdate,
               });
             }
           } else {
@@ -672,6 +722,21 @@ export async function executeIntegratedPublish(
             }
             if (detectedDurationSeconds !== null && existingRecording?.durationSeconds === null) {
               recUpdate.durationSeconds = detectedDurationSeconds;
+            }
+            if (input.recording.title !== undefined) {
+              recUpdate.title = input.recording.title;
+            }
+            if (input.recording.isrc !== undefined) {
+              recUpdate.isrc = input.recording.isrc === null ? null : normalizedIsrc;
+            }
+            if (input.recording.recordedAt !== undefined) {
+              recUpdate.recordedAt = parseOptionalIsoDate(input.recording.recordedAt) ?? null;
+            }
+            if (input.recording.status !== undefined) {
+              recUpdate.status = input.recording.status;
+            }
+            if (input.recording.notes !== undefined) {
+              recUpdate.notes = input.recording.notes;
             }
             if (Object.keys(recUpdate).length > 0) {
               await tx.recording.update({where: {id: recordingId}, data: recUpdate});
@@ -733,10 +798,44 @@ export async function executeIntegratedPublish(
             }
           } else if (input.release.mode === 'existing') {
             releaseId = input.release.releaseId;
+            const releaseUpdate: Prisma.ReleaseUpdateInput = {};
             if (coverAssetId && (input.release.replaceCover || !existingRelease?.coverAssetId)) {
+              releaseUpdate.coverAsset = {connect: {id: coverAssetId}};
+            }
+            if (input.release.title !== undefined) releaseUpdate.title = input.release.title;
+            if (input.release.releaseType !== undefined) {
+              releaseUpdate.releaseType = input.release.releaseType;
+            }
+            if (input.release.status !== undefined) releaseUpdate.status = input.release.status;
+            if (input.release.isFeatured !== undefined) {
+              releaseUpdate.isFeatured = input.release.isFeatured;
+            }
+            if (input.release.releaseDate !== undefined) {
+              releaseUpdate.releaseDate = parseOptionalIsoDate(input.release.releaseDate) ?? null;
+            }
+            if (input.release.showCountdown !== undefined) {
+              releaseUpdate.showCountdown = input.release.showCountdown;
+            }
+            if (input.release.upc !== undefined) releaseUpdate.upc = input.release.upc;
+            if (input.release.catalogNumber !== undefined) {
+              releaseUpdate.catalogNumber = input.release.catalogNumber;
+            }
+            if (input.release.distributorName !== undefined) {
+              releaseUpdate.distributorName = input.release.distributorName;
+            }
+            if (input.release.description !== undefined) {
+              releaseUpdate.description = input.release.description;
+            }
+            if (input.release.presaveUrl !== undefined) {
+              releaseUpdate.presaveUrl = input.release.presaveUrl;
+            }
+            if (input.release.smartlinkUrl !== undefined) {
+              releaseUpdate.smartlinkUrl = input.release.smartlinkUrl;
+            }
+            if (Object.keys(releaseUpdate).length > 0) {
               await tx.release.update({
                 where: {id: releaseId},
-                data: {coverAssetId},
+                data: releaseUpdate,
               });
             }
             if (recordingId) {
@@ -846,8 +945,22 @@ export async function executeIntegratedPublish(
 
       if (input.track.mode === 'existing') {
         savedTrackId = input.track.trackId;
+        const trackPatch: Parameters<typeof catalog.updateTrack>[1] = {};
         if (detectedDurationSeconds !== null && trackExisting?.durationSeconds === null) {
-          await catalog.updateTrack(savedTrackId, {durationSeconds: detectedDurationSeconds});
+          trackPatch.durationSeconds = detectedDurationSeconds;
+        }
+        if (input.track.status !== undefined) trackPatch.status = input.track.status;
+        if (input.track.accessLevel !== undefined) {
+          trackPatch.accessLevel = input.track.accessLevel;
+        }
+        if (input.track.allowLocalPlayback !== undefined) {
+          trackPatch.allowLocalPlayback = input.track.allowLocalPlayback;
+        }
+        if (input.track.allowDownload !== undefined) {
+          trackPatch.allowDownload = input.track.allowDownload;
+        }
+        if (Object.keys(trackPatch).length > 0) {
+          await catalog.updateTrack(savedTrackId, trackPatch);
         }
       } else {
         const createdTrack = await catalog.createTrack({
@@ -886,12 +999,24 @@ export async function executeIntegratedPublish(
         savedRecordingId = createdRec.id;
       } else if (input.recording.mode === 'existing') {
         savedRecordingId = input.recording.recordingId;
-        await catalog.updateRecording(savedRecordingId, {
+        const recPatch: Parameters<typeof catalog.updateRecording>[1] = {
           ...(savedAudioAsset ? {audioAssetId: savedAudioAsset.id} : {}),
           ...(detectedDurationSeconds !== null && existingRecording?.durationSeconds === null
             ? {durationSeconds: detectedDurationSeconds}
             : {}),
-        });
+          ...(input.recording.title !== undefined ? {title: input.recording.title} : {}),
+          ...(input.recording.isrc !== undefined
+            ? {isrc: input.recording.isrc === null ? null : normalizedIsrc}
+            : {}),
+          ...(input.recording.recordedAt !== undefined
+            ? {recordedAt: input.recording.recordedAt}
+            : {}),
+          ...(input.recording.status !== undefined ? {status: input.recording.status} : {}),
+          ...(input.recording.notes !== undefined ? {notes: input.recording.notes} : {}),
+        };
+        if (Object.keys(recPatch).length > 0) {
+          await catalog.updateRecording(savedRecordingId, recPatch);
+        }
       }
 
       if (input.release.mode === 'create' && releaseSlug) {
@@ -937,8 +1062,42 @@ export async function executeIntegratedPublish(
         }
       } else if (input.release.mode === 'existing') {
         savedReleaseId = input.release.releaseId;
+        const releasePatch: Parameters<typeof catalog.updateRelease>[1] = {};
         if (savedCoverAsset && (input.release.replaceCover || !existingRelease?.coverAssetId)) {
-          await catalog.updateRelease(savedReleaseId, {coverAssetId: savedCoverAsset.id});
+          releasePatch.coverAssetId = savedCoverAsset.id;
+        }
+        if (input.release.title !== undefined) releasePatch.title = input.release.title;
+        if (input.release.releaseType !== undefined) {
+          releasePatch.releaseType = input.release.releaseType;
+        }
+        if (input.release.status !== undefined) releasePatch.status = input.release.status;
+        if (input.release.isFeatured !== undefined) {
+          releasePatch.isFeatured = input.release.isFeatured;
+        }
+        if (input.release.releaseDate !== undefined) {
+          releasePatch.releaseDate = input.release.releaseDate;
+        }
+        if (input.release.showCountdown !== undefined) {
+          releasePatch.showCountdown = input.release.showCountdown;
+        }
+        if (input.release.upc !== undefined) releasePatch.upc = input.release.upc;
+        if (input.release.catalogNumber !== undefined) {
+          releasePatch.catalogNumber = input.release.catalogNumber;
+        }
+        if (input.release.distributorName !== undefined) {
+          releasePatch.distributorName = input.release.distributorName;
+        }
+        if (input.release.description !== undefined) {
+          releasePatch.description = input.release.description;
+        }
+        if (input.release.presaveUrl !== undefined) {
+          releasePatch.presaveUrl = input.release.presaveUrl;
+        }
+        if (input.release.smartlinkUrl !== undefined) {
+          releasePatch.smartlinkUrl = input.release.smartlinkUrl;
+        }
+        if (Object.keys(releasePatch).length > 0) {
+          await catalog.updateRelease(savedReleaseId, releasePatch);
         }
         if (savedRecordingId) {
           const linkedAlready = existingRelease?.recordings.some(
@@ -1389,4 +1548,244 @@ export async function saveReleaseCoverBuffer(
     }
     throw error;
   }
+}
+
+export interface TrackAudioVisibilityItem {
+  recordingId: string;
+  recordingTitle: string;
+  audioAssetId: string;
+  originalName: string;
+  relativePath: string;
+  currentVisibility: MediaVisibility;
+  expectedVisibility: MediaVisibility;
+  expectedDirectory: string;
+  aligned: boolean;
+}
+
+export interface TrackAudioVisibilityStatus {
+  trackId: string;
+  accessLevel: 'PUBLIC' | 'DJ_ONLY' | 'RESTRICTED';
+  allowLocalPlayback: boolean;
+  expectedVisibility: MediaVisibility;
+  expectedCategory: StorageCategory;
+  expectedDirectory: string;
+  hasMismatch: boolean;
+  items: TrackAudioVisibilityItem[];
+}
+
+/**
+ * Compara a visibilidade e pasta física dos arquivos de áudio vinculados às
+ * gravações de uma música com as permissões atuais da Track.
+ * Nunca move arquivos automaticamente — serve apenas como diagnóstico explícito.
+ */
+export async function getTrackAudioVisibilityStatus(
+  trackId: string
+): Promise<TrackAudioVisibilityStatus> {
+  const catalog = getCatalogService();
+  const track = await catalog.getTrackById(trackId, false);
+  let projectSlug = track.project?.slug ?? null;
+  if (!projectSlug) {
+    const projects = await catalog.listProjects();
+    projectSlug = projects.find((p) => p.id === track.projectId)?.slug ?? null;
+  }
+
+  const target = resolveRecordingAudioDestination({
+    accessLevel: track.accessLevel,
+    allowLocalPlayback: track.allowLocalPlayback,
+    projectSlug,
+  });
+  const expectedDirectory = resolveRelativeDirectory(target.destination);
+
+  const items: TrackAudioVisibilityItem[] = [];
+  for (const recording of track.recordings) {
+    if (!recording.audioAssetId) continue;
+    const asset = await getMediaAssetById(recording.audioAssetId);
+    if (!asset) continue;
+    const aligned =
+      asset.visibility === target.visibility &&
+      asset.relativePath.startsWith(`${expectedDirectory}/`);
+    items.push({
+      recordingId: recording.id,
+      recordingTitle: recording.title,
+      audioAssetId: asset.id,
+      originalName: asset.originalName,
+      relativePath: asset.relativePath,
+      currentVisibility: asset.visibility,
+      expectedVisibility: target.visibility,
+      expectedDirectory,
+      aligned,
+    });
+  }
+
+  return {
+    trackId: track.id,
+    accessLevel: track.accessLevel,
+    allowLocalPlayback: track.allowLocalPlayback,
+    expectedVisibility: target.visibility,
+    expectedCategory: target.destination.category,
+    expectedDirectory,
+    hasMismatch: items.some((i) => !i.aligned),
+    items,
+  };
+}
+
+/**
+ * Ação explícita e segura para mover/reclassificar arquivos de áudio de uma música
+ * para a pasta e visibilidade correspondentes às permissões atuais da Track.
+ * Verifica integridade por tamanho antes de atualizar o banco e só apaga o arquivo
+ * antigo se nenhuma outra gravação o referenciar.
+ */
+export async function reclassifyTrackAudioVisibility(trackId: string): Promise<{
+  movedCount: number;
+  status: TrackAudioVisibilityStatus;
+}> {
+  const catalog = getCatalogService();
+  const track = await catalog.getTrackById(trackId, false);
+  let projectSlug = track.project?.slug ?? null;
+  if (!projectSlug) {
+    const projects = await catalog.listProjects();
+    projectSlug = projects.find((p) => p.id === track.projectId)?.slug ?? null;
+  }
+
+  const target = resolveRecordingAudioDestination({
+    accessLevel: track.accessLevel,
+    allowLocalPlayback: track.allowLocalPlayback,
+    projectSlug,
+  });
+  const expectedDirectory = resolveRelativeDirectory(target.destination);
+  const storageRoot = getEnv().storageRootAbsolute;
+  const storage = getStorageProvider();
+
+  let movedCount = 0;
+
+  for (const recording of track.recordings) {
+    if (!recording.audioAssetId) continue;
+    const asset = await getMediaAssetById(recording.audioAssetId);
+    if (!asset) continue;
+
+    const alreadyAligned =
+      asset.visibility === target.visibility &&
+      asset.relativePath.startsWith(`${expectedDirectory}/`);
+    if (alreadyAligned) continue;
+
+    const sourceAbs = resolveSafeStoragePath(storageRoot, asset.relativePath);
+    const sourceReal = await assertContainedRealPath(storageRoot, sourceAbs);
+    const sourceStat = await fsp.stat(sourceReal);
+
+    const oldRelativePath = asset.relativePath;
+    const readStream = fs.createReadStream(sourceReal);
+    const saved = await storage.save({
+      destination: target.destination,
+      originalName: asset.originalName,
+      content: readStream,
+      mimeType: asset.mimeType,
+      visibility: target.visibility,
+      overwrite: true,
+    });
+
+    // Verifica integridade (tamanho em bytes) antes de alterar o registro no banco.
+    if (saved.sizeBytes !== sourceStat.size) {
+      if (saved.relativePath !== oldRelativePath) {
+        await storage.delete(saved.relativePath).catch(() => undefined);
+      }
+      throw new AppError(
+        `Falha ao verificar integridade do arquivo "${asset.originalName}" após a movimentação.`,
+        {statusCode: 500, code: 'AUDIO_RECLASSIFY_INTEGRITY_ERROR'}
+      );
+    }
+
+    const djSub = target.djSubcategory
+      ? (target.djSubcategory.toUpperCase() as
+          | 'STEMS'
+          | 'INSTRUMENTAIS'
+          | 'VOCAIS'
+          | 'REMIXES'
+          | 'PROMOCIONAIS')
+      : null;
+
+    if (!isUsingMemoryMediaRegistryForTests()) {
+      const prisma = getPrismaClient();
+      // Se outra gravação também usar o mesmo MediaAsset, criamos um novo registro para não
+      // afetar a outra gravação; caso contrário atualizamos o registro existente.
+      const refCount = await prisma.recording.count({
+        where: {audioAssetId: asset.id, id: {not: recording.id}},
+      });
+      if (refCount > 0) {
+        const createdAsset = await prisma.mediaAsset.upsert({
+          where: {relativePath: saved.relativePath},
+          create: {
+            originalName: asset.originalName,
+            storedFileName: saved.storedFileName,
+            category: PRISMA_CATEGORY_MAP[saved.category],
+            djSubcategory: djSub,
+            projectId: track.projectId,
+            relativePath: saved.relativePath,
+            extension: saved.extension,
+            mimeType: saved.mimeType,
+            sizeBytes: saved.sizeBytes,
+            durationSeconds: asset.durationSeconds,
+            visibility: target.visibility,
+          },
+          update: {
+            originalName: asset.originalName,
+            storedFileName: saved.storedFileName,
+            category: PRISMA_CATEGORY_MAP[saved.category],
+            djSubcategory: djSub,
+            projectId: track.projectId,
+            extension: saved.extension,
+            mimeType: saved.mimeType,
+            sizeBytes: saved.sizeBytes,
+            durationSeconds: asset.durationSeconds,
+            visibility: target.visibility,
+          },
+        });
+        await prisma.recording.update({
+          where: {id: recording.id},
+          data: {audioAssetId: createdAsset.id},
+        });
+      } else {
+        await prisma.mediaAsset.update({
+          where: {id: asset.id},
+          data: {
+            storedFileName: saved.storedFileName,
+            category: PRISMA_CATEGORY_MAP[saved.category],
+            djSubcategory: djSub,
+            projectId: track.projectId,
+            relativePath: saved.relativePath,
+            visibility: target.visibility,
+          },
+        });
+        if (saved.relativePath !== oldRelativePath) {
+          await storage.delete(oldRelativePath).catch(() => undefined);
+        }
+      }
+    } else {
+      const allRecordings = await catalog.listRecordings();
+      const sharedWithOther = allRecordings.some(
+        (r) => r.id !== recording.id && r.audioAssetId === asset.id
+      );
+      const updatedAsset = await upsertMediaAssetMetadata({
+        originalName: asset.originalName,
+        storedFileName: saved.storedFileName,
+        category: saved.category,
+        djSubcategory: target.djSubcategory ?? null,
+        projectId: track.projectId,
+        relativePath: saved.relativePath,
+        extension: saved.extension,
+        mimeType: saved.mimeType,
+        sizeBytes: saved.sizeBytes,
+        durationSeconds: asset.durationSeconds,
+        visibility: target.visibility,
+      });
+      await catalog.updateRecording(recording.id, {audioAssetId: updatedAsset.id});
+      if (!sharedWithOther && saved.relativePath !== oldRelativePath) {
+        await storage.delete(oldRelativePath).catch(() => undefined);
+      }
+    }
+
+    movedCount += 1;
+  }
+
+  const status = await getTrackAudioVisibilityStatus(trackId);
+  return {movedCount, status};
 }

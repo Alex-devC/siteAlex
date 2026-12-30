@@ -317,6 +317,10 @@ export const integratedPublishSchema = z.object({
     z.object({
       mode: z.literal('existing'),
       trackId: z.string().trim().min(1, 'Selecione a música ou versão existente.'),
+      status: trackStatusEnum.optional(),
+      accessLevel: contentAccessLevelEnum.optional(),
+      allowLocalPlayback: z.boolean().optional(),
+      allowDownload: z.boolean().optional(),
     }),
     z.object({
       mode: z.literal('create'),
@@ -349,6 +353,11 @@ export const integratedPublishSchema = z.object({
     z.object({
       mode: z.literal('existing'),
       recordingId: z.string().trim().min(1, 'Selecione a gravação existente.'),
+      title: z.string().trim().min(1, 'Informe o título da gravação.').max(200).optional(),
+      isrc: nullableIsrc,
+      recordedAt: nullableIsoDate,
+      status: recordingStatusEnum.optional(),
+      notes: nullableTrimmedText(2000),
     }),
     z.object({
       mode: z.literal('create'),
@@ -381,6 +390,18 @@ export const integratedPublishSchema = z.object({
       discNumber: z.number().int().min(1).max(99).default(1),
       trackNumber: z.number().int().min(1).max(999).default(1),
       replaceCover: z.boolean().optional(),
+      title: z.string().trim().min(1, 'Informe o título do lançamento.').max(200).optional(),
+      releaseType: releaseTypeEnum.nullable().optional(),
+      status: releaseStatusEnum.optional(),
+      isFeatured: z.boolean().optional(),
+      releaseDate: nullableIsoDate,
+      showCountdown: z.boolean().optional(),
+      upc: nullableTrimmedText(32),
+      catalogNumber: nullableTrimmedText(60),
+      distributorName: nullableTrimmedText(120),
+      description: nullableTrimmedText(2000),
+      presaveUrl: nullableHttpUrl,
+      smartlinkUrl: nullableHttpUrl,
     }),
     z.object({
       mode: z.literal('create'),

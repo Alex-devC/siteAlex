@@ -891,4 +891,337 @@ describe('Fluxo integrado: Cadastrar e publicar música', () => {
     const tempBlockRes = await sendHttp(baseUrl, 'GET', '/api/v1/media/public/temp/secret.mp3');
     assert.ok(tempBlockRes.status === 403 || tempBlockRes.status === 404);
   });
+
+  it('11. edita ISRC, UPC/EAN, presaveUrl e smartlinkUrl em registros existentes sem duplicar e valida conflito 409', async () => {
+    // Cria 2 registros independentes (A e B)
+    const createA = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {
+          mode: 'create',
+          projectId: 'proj_orvixi',
+          trackType: 'PRIMARY',
+          title: 'Revisao Existente A',
+          status: 'DRAFT',
+          accessLevel: 'RESTRICTED',
+          allowLocalPlayback: false,
+          allowDownload: false,
+        },
+        recording: {mode: 'create', title: 'Rec A', isrc: 'BRORV2600101', status: 'DRAFT'},
+        cover: {mode: 'none'},
+        release: {
+          mode: 'create',
+          title: 'Release A',
+          releaseType: 'SINGLE',
+          status: 'UPCOMING',
+          isFeatured: false,
+          showCountdown: false,
+          upc: '7890000000011',
+          presaveUrl: 'https://presave.example.com/a',
+          smartlinkUrl: 'https://smart.example.com/a',
+          discNumber: 1,
+          trackNumber: 1,
+        },
+      }),
+    });
+    assert.equal(createA.status, 201, createA.body.toString('utf8'));
+    const dataA = parseJson<{
+      data: {track: {id: string}; recording: {id: string}; release: {id: string}};
+    }>(createA).data;
+
+    const createB = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {
+          mode: 'create',
+          projectId: 'proj_orvixi',
+          trackType: 'PRIMARY',
+          title: 'Revisao Existente B',
+          status: 'DRAFT',
+          accessLevel: 'RESTRICTED',
+          allowLocalPlayback: false,
+          allowDownload: false,
+        },
+        recording: {mode: 'create', title: 'Rec B', isrc: 'BRORV2600102', status: 'DRAFT'},
+        cover: {mode: 'none'},
+        release: {
+          mode: 'create',
+          title: 'Release B',
+          releaseType: 'SINGLE',
+          status: 'DRAFT',
+          isFeatured: false,
+          showCountdown: false,
+          upc: '7890000000022',
+          discNumber: 1,
+          trackNumber: 1,
+        },
+      }),
+    });
+    assert.equal(createB.status, 201, createB.body.toString('utf8'));
+
+    // Conflito de ISRC ao editar gravação existente -> 409
+    const dupIsrcRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {mode: 'existing', trackId: dataA.track.id},
+        recording: {mode: 'existing', recordingId: dataA.recording.id, isrc: 'BRORV2600102'},
+        cover: {mode: 'none'},
+        release: {mode: 'skip'},
+      }),
+    });
+    assert.equal(dupIsrcRes.status, 409);
+
+    // Conflito de UPC ao editar lançamento existente -> 409
+    const dupUpcRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {mode: 'existing', trackId: dataA.track.id},
+        recording: {mode: 'existing', recordingId: dataA.recording.id},
+        cover: {mode: 'none'},
+        release: {
+          mode: 'existing',
+          releaseId: dataA.release.id,
+          discNumber: 1,
+          trackNumber: 1,
+          upc: '7890000000022',
+        },
+      }),
+    });
+    assert.equal(dupUpcRes.status, 409);
+
+    // Edição válida no modo existing (ISRC, UPC, Smartlink, Pre-save e permissões)
+    const editRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {
+          mode: 'existing',
+          trackId: dataA.track.id,
+          status: 'PUBLISHED',
+          accessLevel: 'PUBLIC',
+          allowLocalPlayback: true,
+          allowDownload: true,
+        },
+        recording: {
+          mode: 'existing',
+          recordingId: dataA.recording.id,
+          isrc: 'BRORV2600199',
+        },
+        cover: {mode: 'none'},
+        release: {
+          mode: 'existing',
+          releaseId: dataA.release.id,
+          discNumber: 1,
+          trackNumber: 1,
+          upc: '7890000000099',
+          presaveUrl: 'https://presave.example.com/a-v2',
+          smartlinkUrl: 'https://smart.example.com/a-v2',
+          status: 'RELEASED',
+        },
+      }),
+    });
+    assert.equal(editRes.status, 201, editRes.body.toString('utf8'));
+    const edited = parseJson<{
+      data: {
+        track: {
+          id: string;
+          status: string;
+          accessLevel: string;
+          allowLocalPlayback: boolean;
+          allowDownload: boolean;
+        };
+        recording: {id: string; isrc: string | null};
+        release: {
+          id: string;
+          upc: string | null;
+          presaveUrl: string | null;
+          smartlinkUrl: string | null;
+          status: string;
+        };
+      };
+    }>(editRes).data;
+
+    assert.equal(edited.track.id, dataA.track.id);
+    assert.equal(edited.track.status, 'PUBLISHED');
+    assert.equal(edited.track.accessLevel, 'PUBLIC');
+    assert.equal(edited.track.allowLocalPlayback, true);
+    assert.equal(edited.track.allowDownload, true);
+    assert.equal(edited.recording.id, dataA.recording.id);
+    assert.equal(edited.recording.isrc, 'BRORV2600199');
+    assert.equal(edited.release.id, dataA.release.id);
+    assert.equal(edited.release.upc, '7890000000099');
+    assert.equal(edited.release.presaveUrl, 'https://presave.example.com/a-v2');
+    assert.equal(edited.release.smartlinkUrl, 'https://smart.example.com/a-v2');
+    assert.equal(edited.release.status, 'RELEASED');
+
+    // Limpeza explícita para null
+    const clearRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {mode: 'existing', trackId: dataA.track.id},
+        recording: {mode: 'existing', recordingId: dataA.recording.id, isrc: null},
+        cover: {mode: 'none'},
+        release: {
+          mode: 'existing',
+          releaseId: dataA.release.id,
+          discNumber: 1,
+          trackNumber: 1,
+          upc: null,
+          presaveUrl: null,
+          smartlinkUrl: null,
+        },
+      }),
+    });
+    assert.equal(clearRes.status, 201, clearRes.body.toString('utf8'));
+    const cleared = parseJson<{
+      data: {
+        recording: {isrc: string | null};
+        release: {upc: string | null; presaveUrl: string | null; smartlinkUrl: string | null};
+      };
+    }>(clearRes).data;
+    assert.equal(cleared.recording.isrc, null);
+    assert.equal(cleared.release.upc, null);
+    assert.equal(cleared.release.presaveUrl, null);
+    assert.equal(cleared.release.smartlinkUrl, null);
+  });
+
+  it('12. PATCH /tracks/:id preserva controles independentes e GET/POST audio-visibility detecta e sincroniza desalinhamento', async () => {
+    // Stage e publica uma faixa inicialmente RESTRICTED com áudio privado
+    const stageRes = await sendHttp(
+      baseUrl,
+      'POST',
+      '/api/v1/catalog/wizard/stage-audio?projectId=proj_endyx&accessLevel=RESTRICTED&allowLocalPlayback=false',
+      {
+        headers: {
+          'Content-Type': 'audio/mpeg',
+          'X-File-Name': encodeURIComponent('reclassificar-teste.mp3'),
+        },
+        body: mp3WithoutCover,
+      }
+    );
+    assert.equal(stageRes.status, 201);
+    const staged = parseJson<{data: {stagingId: string}}>(stageRes).data;
+
+    const createRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {
+          mode: 'create',
+          projectId: 'proj_endyx',
+          trackType: 'PRIMARY',
+          title: 'Faixa Reclassificar',
+          status: 'PUBLISHED',
+          accessLevel: 'RESTRICTED',
+          allowLocalPlayback: false,
+          allowDownload: false,
+        },
+        audio: {stagingId: staged.stagingId},
+        recording: {mode: 'create', title: 'Rec Reclassificar', status: 'RELEASED'},
+        cover: {mode: 'none'},
+        release: {mode: 'skip'},
+      }),
+    });
+    assert.equal(createRes.status, 201);
+    const created = parseJson<{
+      data: {track: {id: string}; audioAsset: {visibility: string; relativePath: string}};
+    }>(createRes).data;
+    assert.equal(created.audioAsset.visibility, 'ADMIN_ONLY');
+
+    // Atualiza Track para PUBLIC + allowLocalPlayback=true (allowDownload permanece false)
+    const patchRes = await sendHttp(
+      baseUrl,
+      'PATCH',
+      `/api/v1/catalog/tracks/${created.track.id}`,
+      {
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({accessLevel: 'PUBLIC', allowLocalPlayback: true}),
+      }
+    );
+    assert.equal(patchRes.status, 200);
+    const patched = parseJson<{
+      data: {accessLevel: string; allowLocalPlayback: boolean; allowDownload: boolean};
+    }>(patchRes).data;
+    assert.equal(patched.accessLevel, 'PUBLIC');
+    assert.equal(patched.allowLocalPlayback, true);
+    assert.equal(patched.allowDownload, false);
+
+    // Diagnóstico deve detectar desalinhamento entre Track (PUBLIC) e MediaAsset (ADMIN_ONLY)
+    const diagRes = await sendHttp(
+      baseUrl,
+      'GET',
+      `/api/v1/catalog/tracks/${created.track.id}/audio-visibility`
+    );
+    assert.equal(diagRes.status, 200);
+    const diag = parseJson<{
+      data: {hasMismatch: boolean; items: Array<{aligned: boolean; currentVisibility: string; expectedVisibility: string}>};
+    }>(diagRes).data;
+    assert.equal(diag.hasMismatch, true);
+    assert.equal(diag.items[0].currentVisibility, 'ADMIN_ONLY');
+    assert.equal(diag.items[0].expectedVisibility, 'PUBLIC');
+
+    // Sincronização explícita move o arquivo para musicas/endyx/ com visibility PUBLIC
+    const syncRes = await sendHttp(
+      baseUrl,
+      'POST',
+      `/api/v1/catalog/tracks/${created.track.id}/audio-visibility/sync`
+    );
+    assert.equal(syncRes.status, 200, syncRes.body.toString('utf8'));
+    const synced = parseJson<{
+      data: {
+        movedCount: number;
+        status: {hasMismatch: boolean; items: Array<{aligned: boolean; currentVisibility: string; relativePath: string}>};
+      };
+    }>(syncRes).data;
+    assert.equal(synced.movedCount, 1);
+    assert.equal(synced.status.hasMismatch, false);
+    assert.equal(synced.status.items[0].currentVisibility, 'PUBLIC');
+    assert.ok(synced.status.items[0].relativePath.startsWith('musicas/endyx/'));
+  });
+
+  it('13. CRUD completo de publicações externas em /api/v1/catalog/publications', async () => {
+    const platformsRes = await sendHttp(baseUrl, 'GET', '/api/v1/catalog/platforms');
+    assert.equal(platformsRes.status, 200);
+    const platforms = parseJson<{data: Array<{id: string}>}>(platformsRes).data;
+    assert.ok(platforms.length > 0);
+
+    const trackRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/tracks', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        projectId: 'proj_endyx',
+        trackType: 'PRIMARY',
+        title: 'Faixa Publicacao CRUD',
+        status: 'DRAFT',
+        accessLevel: 'RESTRICTED',
+        allowLocalPlayback: false,
+        allowDownload: false,
+      }),
+    });
+    assert.equal(trackRes.status, 201);
+    const track = parseJson<{data: {id: string}}>(trackRes).data;
+
+    const postPub = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/publications', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        trackId: track.id,
+        platformId: platforms[0].id,
+        publicationType: 'STREAMING',
+        status: 'PUBLISHED',
+        externalUrl: 'https://open.spotify.com/track/test123',
+      }),
+    });
+    assert.equal(postPub.status, 201, postPub.body.toString('utf8'));
+    const pub = parseJson<{data: {id: string; externalUrl: string | null}}>(postPub).data;
+    assert.equal(pub.externalUrl, 'https://open.spotify.com/track/test123');
+
+    const patchPub = await sendHttp(baseUrl, 'PATCH', `/api/v1/catalog/publications/${pub.id}`, {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({status: 'ARCHIVED', externalUrl: null}),
+    });
+    assert.equal(patchPub.status, 200);
+    const patchedPub = parseJson<{data: {status: string; externalUrl: string | null}}>(patchPub).data;
+    assert.equal(patchedPub.status, 'ARCHIVED');
+    assert.equal(patchedPub.externalUrl, null);
+
+    const delPub = await sendHttp(baseUrl, 'DELETE', `/api/v1/catalog/publications/${pub.id}`);
+    assert.equal(delPub.status, 204);
+  });
 });

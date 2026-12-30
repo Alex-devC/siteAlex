@@ -1,6 +1,7 @@
 import {clientEnv} from '../config/env';
 import type {
   CatalogProjectSummaryDTO,
+  CreatePublicationPayload,
   CreateRecordingPayload,
   CreateReleasePayload,
   CreateTrackPayload,
@@ -16,8 +17,10 @@ import type {
   ReleaseDTO,
   StagedAudioResultDTO,
   StagedCoverDTO,
+  TrackAudioVisibilityStatusDTO,
   TrackDTO,
   TrackFilterParams,
+  UpdatePublicationPayload,
   UpdateRecordingPayload,
   UpdateReleasePayload,
   UpdateTrackPayload,
@@ -160,6 +163,27 @@ export function fetchCatalogRecordings(): Promise<RecordingDTO[]> {
   return catalogRequest<RecordingDTO[]>('/recordings');
 }
 
+export function fetchCatalogRecordingById(id: string): Promise<RecordingDTO> {
+  return catalogRequest<RecordingDTO>(`/recordings/${encodeURIComponent(id)}`);
+}
+
+export function fetchTrackAudioVisibility(
+  trackId: string
+): Promise<TrackAudioVisibilityStatusDTO> {
+  return catalogRequest<TrackAudioVisibilityStatusDTO>(
+    `/tracks/${encodeURIComponent(trackId)}/audio-visibility`
+  );
+}
+
+export function syncTrackAudioVisibility(trackId: string): Promise<{
+  movedCount: number;
+  status: TrackAudioVisibilityStatusDTO;
+}> {
+  return catalogRequest(`/tracks/${encodeURIComponent(trackId)}/audio-visibility/sync`, {
+    method: 'POST',
+  });
+}
+
 export function createCatalogRecording(payload: CreateRecordingPayload): Promise<RecordingDTO> {
   return catalogRequest<RecordingDTO>('/recordings', {
     method: 'POST',
@@ -297,6 +321,10 @@ export function fetchCatalogReleases(params: {projectId?: string} = {}): Promise
   return catalogRequest<ReleaseDTO[]>(`/releases${qs}`);
 }
 
+export function fetchCatalogReleaseById(id: string): Promise<ReleaseDTO> {
+  return catalogRequest<ReleaseDTO>(`/releases/${encodeURIComponent(id)}`);
+}
+
 export function createCatalogRelease(payload: CreateReleasePayload): Promise<ReleaseDTO> {
   return catalogRequest<ReleaseDTO>('/releases', {
     method: 'POST',
@@ -343,8 +371,42 @@ export function unlinkReleaseRecording(releaseId: string, recordingId: string): 
   );
 }
 
-export function fetchCatalogPublications(): Promise<ExternalPublicationDTO[]> {
-  return catalogRequest<ExternalPublicationDTO[]>('/publications');
+export function fetchCatalogPublications(params?: {
+  trackId?: string;
+  recordingId?: string;
+  releaseId?: string;
+}): Promise<ExternalPublicationDTO[]> {
+  const qs = new URLSearchParams();
+  if (params?.trackId) qs.set('trackId', params.trackId);
+  if (params?.recordingId) qs.set('recordingId', params.recordingId);
+  if (params?.releaseId) qs.set('releaseId', params.releaseId);
+  const query = qs.toString();
+  return catalogRequest<ExternalPublicationDTO[]>(`/publications${query ? `?${query}` : ''}`);
+}
+
+export function createCatalogPublication(
+  payload: CreatePublicationPayload
+): Promise<ExternalPublicationDTO> {
+  return catalogRequest<ExternalPublicationDTO>('/publications', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateCatalogPublication(
+  id: string,
+  payload: UpdatePublicationPayload
+): Promise<ExternalPublicationDTO> {
+  return catalogRequest<ExternalPublicationDTO>(`/publications/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteCatalogPublication(id: string): Promise<void> {
+  return catalogRequest<void>(`/publications/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
 }
 
 // --- Biblioteca de Imagens Públicas ---

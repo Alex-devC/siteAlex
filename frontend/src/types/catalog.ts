@@ -10,6 +10,15 @@ export type PublicationStatus =
   | 'PUBLISHED'
   | 'TAKEN_DOWN'
   | 'ARCHIVED';
+export type PublicationType =
+  | 'STREAMING'
+  | 'DIRECT_RELEASE'
+  | 'EXCLUSIVE'
+  | 'PRE_SAVE'
+  | 'PREVIEW'
+  | 'VIDEO'
+  | 'DOWNLOAD'
+  | 'OTHER';
 
 export interface CatalogProjectSummaryDTO {
   id: string;
@@ -314,6 +323,57 @@ export interface LinkReleaseRecordingPayload {
   trackNumber: number;
 }
 
+export interface CreatePublicationPayload {
+  trackId: string;
+  recordingId?: string | null;
+  releaseId?: string | null;
+  platformId: string;
+  distributorName?: string | null;
+  publicationType: PublicationType;
+  externalUrl?: string | null;
+  externalId?: string | null;
+  publishedAt?: string | null;
+  status: PublicationStatus;
+  notes?: string | null;
+}
+
+export interface UpdatePublicationPayload {
+  trackId?: string;
+  recordingId?: string | null;
+  releaseId?: string | null;
+  platformId?: string;
+  distributorName?: string | null;
+  publicationType?: PublicationType;
+  externalUrl?: string | null;
+  externalId?: string | null;
+  publishedAt?: string | null;
+  status?: PublicationStatus;
+  notes?: string | null;
+}
+
+export interface TrackAudioVisibilityItemDTO {
+  recordingId: string;
+  recordingTitle: string;
+  audioAssetId: string;
+  originalName: string;
+  relativePath: string;
+  currentVisibility: 'PUBLIC' | 'PRIVATE_DJ' | 'ADMIN_ONLY';
+  expectedVisibility: 'PUBLIC' | 'PRIVATE_DJ' | 'ADMIN_ONLY';
+  expectedDirectory: string;
+  aligned: boolean;
+}
+
+export interface TrackAudioVisibilityStatusDTO {
+  trackId: string;
+  accessLevel: ContentAccessLevel;
+  allowLocalPlayback: boolean;
+  expectedVisibility: 'PUBLIC' | 'PRIVATE_DJ' | 'ADMIN_ONLY';
+  expectedCategory: string;
+  expectedDirectory: string;
+  hasMismatch: boolean;
+  items: TrackAudioVisibilityItemDTO[];
+}
+
 export interface PublicImageLibraryItemDTO {
   id: string;
   originalName: string;
@@ -414,7 +474,14 @@ export interface RecordingAudioAnalysisDTO {
 
 export interface IntegratedPublishPayload {
   track:
-    | {mode: 'existing'; trackId: string}
+    | {
+        mode: 'existing';
+        trackId: string;
+        status?: TrackStatus;
+        accessLevel?: ContentAccessLevel;
+        allowLocalPlayback?: boolean;
+        allowDownload?: boolean;
+      }
     | {
         mode: 'create';
         projectId: string;
@@ -438,7 +505,15 @@ export interface IntegratedPublishPayload {
   };
   recording:
     | {mode: 'skip'}
-    | {mode: 'existing'; recordingId: string}
+    | {
+        mode: 'existing';
+        recordingId: string;
+        title?: string;
+        isrc?: string | null;
+        recordedAt?: string | null;
+        status?: RecordingStatus;
+        notes?: string | null;
+      }
     | {
         mode: 'create';
         title: string;
@@ -459,6 +534,18 @@ export interface IntegratedPublishPayload {
         discNumber: number;
         trackNumber: number;
         replaceCover?: boolean;
+        title?: string;
+        releaseType?: ReleaseType | null;
+        status?: ReleaseStatus;
+        isFeatured?: boolean;
+        releaseDate?: string | null;
+        showCountdown?: boolean;
+        upc?: string | null;
+        catalogNumber?: string | null;
+        distributorName?: string | null;
+        description?: string | null;
+        presaveUrl?: string | null;
+        smartlinkUrl?: string | null;
       }
     | {
         mode: 'create';

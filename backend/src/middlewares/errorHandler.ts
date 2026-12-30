@@ -1,6 +1,7 @@
 import type {NextFunction, Request, Response} from 'express';
 import {ZodError} from 'zod';
 import {DatabaseNotConfiguredError, getEnv} from '../config/env.js';
+import {isTransientDbConnectionError} from '../db/prisma.js';
 
 export class AppError extends Error {
   public readonly statusCode: number;
@@ -88,9 +89,10 @@ export function errorHandler(
     err && typeof err === 'object' && 'code' in err ? String((err as {code?: unknown}).code) : '';
   if (
     errName === 'PrismaClientInitializationError' ||
-    ['P1000', 'P1001', 'P1002', 'P1003', 'P1008', 'P1017'].includes(errCode)
+    ['P1000', 'P1001', 'P1002', 'P1003', 'P1008', 'P1017'].includes(errCode) ||
+    isTransientDbConnectionError(err)
   ) {
-    console.error('[API Error] Banco de dados indisponível:', errName || errCode);
+    console.error('[API Error] Banco de dados indisponível:', errName || errCode || 'CONNECTION_RESET');
     res.status(503).json({
       error: {
         code: 'DATABASE_UNAVAILABLE',

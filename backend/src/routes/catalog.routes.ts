@@ -50,6 +50,8 @@ import {
   checkDestinationFileExists,
   executeIntegratedPublish,
   extractCoverFromRecordingAudio,
+  getTrackAudioVisibilityStatus,
+  reclassifyTrackAudioVisibility,
   resolveRecordingAudioDestination,
   saveReleaseCoverBuffer,
 } from '../catalog/integratedWorkflow.service.js';
@@ -933,6 +935,24 @@ catalogAdmin.post('/tracks/:id/publications', async (req, res, next) => {
     });
     const data = await getCatalogService().createPublication(parsed);
     res.status(201).json({data});
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.get('/tracks/:id/audio-visibility', async (req, res, next) => {
+  try {
+    const data = await getTrackAudioVisibilityStatus(req.params.id);
+    res.status(200).json({data});
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.post('/tracks/:id/audio-visibility/sync', async (req, res, next) => {
+  try {
+    const data = await reclassifyTrackAudioVisibility(req.params.id);
+    res.status(200).json({data});
   } catch (error) {
     next(error);
   }

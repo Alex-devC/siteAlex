@@ -1,6 +1,6 @@
 import {createApp} from './app.js';
 import {getEnv} from './config/env.js';
-import {disconnectPrisma} from './db/prisma.js';
+import {disconnectPrisma, startPrismaKeepAlive} from './db/prisma.js';
 import {LocalStorageProvider} from './storage/LocalStorageProvider.js';
 
 async function bootstrap(): Promise<void> {
@@ -11,6 +11,8 @@ async function bootstrap(): Promise<void> {
   await storage.ensureStructure();
 
   const app = createApp(env);
+
+  startPrismaKeepAlive();
 
   const server = app.listen(env.PORT, env.HOST, () => {
     console.log(

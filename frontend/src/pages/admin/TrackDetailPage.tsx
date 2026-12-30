@@ -542,10 +542,22 @@ export function TrackDetailPage({
                   activeTab !== 'overview' && activeTab !== 'publications' ? 'hidden' : ''
                 }`}
               >
-                <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-signal border-b border-graphite-border pb-3 inline-flex items-center gap-2">
-                  <Globe className="w-3.5 h-3.5" />
-                  07 · Publicações externas
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-graphite-border pb-3">
+                  <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-signal inline-flex items-center gap-2">
+                    <Globe className="w-3.5 h-3.5" />
+                    07 · Publicações externas
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onNavigate(`/config/catalogo/${track.id}/editar?tab=publications`)
+                    }
+                    className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest text-signal hover:underline cursor-pointer"
+                  >
+                    <Pencil className="w-3 h-3" />
+                    Gerenciar
+                  </button>
+                </div>
                 {track.publications.length === 0 ? (
                   <p className="font-body text-sm text-light-ink-muted">
                     Nenhuma publicação externa registrada para esta música/versão.
@@ -615,9 +627,21 @@ export function TrackDetailPage({
 
               {/* 8. Permissões */}
               <section className="border border-graphite-border bg-graphite-elevated p-6 flex flex-col gap-4">
-                <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-signal border-b border-graphite-border pb-3">
-                  08 · Permissões
-                </h2>
+                <div className="flex items-center justify-between gap-2 border-b border-graphite-border pb-3">
+                  <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-signal">
+                    08 · Permissões
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onNavigate(`/config/catalogo/${track.id}/editar?tab=permissions`)
+                    }
+                    className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest text-signal hover:underline cursor-pointer"
+                  >
+                    <Pencil className="w-3 h-3" />
+                    Editar
+                  </button>
+                </div>
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
