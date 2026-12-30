@@ -655,6 +655,12 @@ export async function executeIntegratedPublish(
             if (detectedDurationSeconds !== null && trackExisting?.durationSeconds === null) {
               trackUpdate.durationSeconds = detectedDurationSeconds;
             }
+            if (input.track.title !== undefined) {
+              trackUpdate.title = input.track.title;
+            }
+            if (input.track.description !== undefined) {
+              trackUpdate.description = input.track.description;
+            }
             if (input.track.status !== undefined) {
               trackUpdate.status = input.track.status;
             }
@@ -949,6 +955,10 @@ export async function executeIntegratedPublish(
         if (detectedDurationSeconds !== null && trackExisting?.durationSeconds === null) {
           trackPatch.durationSeconds = detectedDurationSeconds;
         }
+        if (input.track.title !== undefined) trackPatch.title = input.track.title;
+        if (input.track.description !== undefined) {
+          trackPatch.description = input.track.description;
+        }
         if (input.track.status !== undefined) trackPatch.status = input.track.status;
         if (input.track.accessLevel !== undefined) {
           trackPatch.accessLevel = input.track.accessLevel;
@@ -1179,6 +1189,28 @@ export interface RecordingAudioAnalysisDTO {
   }>;
 }
 
+async function resolveExistingAudioRealPath(
+  storageRoot: string,
+  relativePath: string
+): Promise<string> {
+  const absolutePath = resolveSafeStoragePath(storageRoot, relativePath);
+  try {
+    return await assertContainedRealPath(storageRoot, absolutePath);
+  } catch (error) {
+    const code =
+      error && typeof error === 'object' && 'code' in error
+        ? String((error as {code?: unknown}).code)
+        : '';
+    if (code === 'ENOENT' || code === 'ENOTDIR') {
+      throw new AppError('Arquivo de áudio não encontrado no armazenamento local.', {
+        statusCode: 404,
+        code: 'FILE_NOT_FOUND',
+      });
+    }
+    throw error;
+  }
+}
+
 /**
  * Analisa SOMENTE LEITURA o arquivo de áudio já armazenado de uma gravação.
  * Nunca modifica o arquivo original, o ISRC ou cria lançamentos.
@@ -1204,8 +1236,7 @@ export async function analyzeRecordingAudio(
   }
 
   const storageRoot = getEnv().storageRootAbsolute;
-  const absolutePath = resolveSafeStoragePath(storageRoot, asset.relativePath);
-  const realPath = await assertContainedRealPath(storageRoot, absolutePath);
+  const realPath = await resolveExistingAudioRealPath(storageRoot, asset.relativePath);
   const extracted = await extractAudioMetadataFromFile(realPath);
   const track = await catalog.getTrackById(recording.trackId, false);
 
@@ -1308,8 +1339,7 @@ export async function applyAnalyzedDuration(
   }
 
   const storageRoot = getEnv().storageRootAbsolute;
-  const absolutePath = resolveSafeStoragePath(storageRoot, asset.relativePath);
-  const realPath = await assertContainedRealPath(storageRoot, absolutePath);
+  const realPath = await resolveExistingAudioRealPath(storageRoot, asset.relativePath);
   const extracted = await extractAudioMetadataFromFile(realPath);
 
   if (extracted.durationSeconds === null) {
@@ -1406,8 +1436,7 @@ export async function extractCoverFromRecordingAudio(
   }
 
   const storageRoot = getEnv().storageRootAbsolute;
-  const absolutePath = resolveSafeStoragePath(storageRoot, asset.relativePath);
-  const realPath = await assertContainedRealPath(storageRoot, absolutePath);
+  const realPath = await resolveExistingAudioRealPath(storageRoot, asset.relativePath);
   const extracted = await extractAudioMetadataFromFile(realPath);
 
   if (!extracted.embeddedCover) {
@@ -1668,8 +1697,7 @@ export async function reclassifyTrackAudioVisibility(trackId: string): Promise<{
       asset.relativePath.startsWith(`${expectedDirectory}/`);
     if (alreadyAligned) continue;
 
-    const sourceAbs = resolveSafeStoragePath(storageRoot, asset.relativePath);
-    const sourceReal = await assertContainedRealPath(storageRoot, sourceAbs);
+    const sourceReal = await resolveExistingAudioRealPath(storageRoot, asset.relativePath);
     const sourceStat = await fsp.stat(sourceReal);
 
     const oldRelativePath = asset.relativePath;

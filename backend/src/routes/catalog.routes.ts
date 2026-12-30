@@ -27,6 +27,8 @@ import {
   createTrackSchema,
   createVersionTypeSchema,
   extractCoverSchema,
+  extractSmartlinkSchema,
+  importSmartlinkPublicationsSchema,
   integratedPublishSchema,
   linkReleaseRecordingSchema,
   publicationStatusEnum,
@@ -43,6 +45,12 @@ import {
   updateTrackSchema,
   updateVersionTypeSchema,
 } from '../catalog/catalog.schemas.js';
+import {
+  cleanPlatformDestinationUrl,
+  extractSmartlinkPlatforms,
+  findPlatformRuleBySlugOrName,
+  isNonDestinationUrl,
+} from '../catalog/smartlinkExtractor.service.js';
 import {getCatalogService} from '../catalog/index.js';
 import {
   analyzeRecordingAudio,
@@ -90,6 +98,7 @@ import {getStorageProvider} from '../storage/index.js';
 import {
   assertContainedRealPath,
   buildContentDisposition,
+  isPublicRelativePath,
   resolveSafeStoragePath,
   sanitizeStorageFileName,
 } from '../storage/storagePaths.js';
@@ -134,15 +143,40 @@ catalogRouter.get('/catalog/public/tracks', async (req, res, next) => {
   }
 });
 
+async function resolveExistingContainedPath(
+  storageRoot: string,
+  relativePath: string
+): Promise<string> {
+  const absolutePath = resolveSafeStoragePath(storageRoot, relativePath);
+  try {
+    return await assertContainedRealPath(storageRoot, absolutePath);
+  } catch (error) {
+    const code =
+      error && typeof error === 'object' && 'code' in error
+        ? String((error as {code?: unknown}).code)
+        : '';
+    if (code === 'ENOENT' || code === 'ENOTDIR') {
+      throw new AppError('Arquivo de áudio não encontrado no armazenamento local.', {
+        statusCode: 404,
+        code: 'FILE_NOT_FOUND',
+      });
+    }
+    throw error;
+  }
+}
+
 async function streamAudioWithRange(
   req: Request,
   res: Response,
-  asset: {relativePath: string; originalName: string; mimeType: string}
+  asset: {relativePath: string; originalName: string; mimeType: string; extension?: string},
+  disposition: 'inline' | 'attachment' = 'inline'
 ): Promise<void> {
   const storageRoot = getEnv().storageRootAbsolute;
-  const absolutePath = resolveSafeStoragePath(storageRoot, asset.relativePath);
-  const realPath = await assertContainedRealPath(storageRoot, absolutePath);
-  await streamAbsoluteFileWithRange(req, res, realPath, asset.originalName, asset.mimeType);
+  const realPath = await resolveExistingContainedPath(storageRoot, asset.relativePath);
+  const ext = (asset.extension ?? asset.relativePath.slice(asset.relativePath.lastIndexOf('.'))).toLowerCase();
+  const safeMime =
+    ext === '.mp3' ? 'audio/mpeg' : asset.mimeType || 'application/octet-stream';
+  await streamAbsoluteFileWithRange(req, res, realPath, asset.originalName, safeMime, disposition);
 }
 
 function readFileNameHeader(req: Request): string {
@@ -212,7 +246,8 @@ async function streamAbsoluteFileWithRange(
   res: Response,
   realPath: string,
   originalName: string,
-  mimeType: string
+  mimeType: string,
+  disposition: 'inline' | 'attachment' = 'inline'
 ): Promise<void> {
   const stats = await fs.promises.stat(realPath);
   if (!stats.isFile() || stats.size <= 0) {
@@ -225,7 +260,7 @@ async function streamAbsoluteFileWithRange(
   const parsedRange = parseByteRangeHeader(req.headers.range, stats.size);
   res.setHeader('Content-Type', mimeType);
   res.setHeader('Accept-Ranges', 'bytes');
-  res.setHeader('Content-Disposition', buildContentDisposition(originalName, 'inline'));
+  res.setHeader('Content-Disposition', buildContentDisposition(originalName, disposition));
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Cache-Control', 'private, no-store');
 
@@ -308,7 +343,10 @@ catalogRouter.get('/catalog/public/tracks/:id/audio', async (req, res, next) => 
         code: 'PLAYBACK_FORBIDDEN',
       });
     }
-    const recordingWithAudio = track.recordings.find((r) => Boolean(r.audioAssetId));
+    const requestedRecordingId = queryString(req.query.recordingId);
+    const recordingWithAudio = requestedRecordingId
+      ? track.recordings.find((r) => r.id === requestedRecordingId && Boolean(r.audioAssetId))
+      : track.recordings.find((r) => Boolean(r.audioAssetId));
     if (!recordingWithAudio?.audioAssetId) {
       throw new AppError('Nenhum áudio disponível para esta música/versão.', {
         statusCode: 404,
@@ -316,13 +354,193 @@ catalogRouter.get('/catalog/public/tracks/:id/audio', async (req, res, next) => 
       });
     }
     const asset = await getMediaAssetById(recordingWithAudio.audioAssetId);
-    if (!asset || asset.visibility !== 'PUBLIC') {
+    if (!asset || asset.visibility !== 'PUBLIC' || !isPublicRelativePath(asset.relativePath)) {
       throw new AppError('Áudio não autorizado para reprodução pública.', {
         statusCode: 403,
         code: 'PLAYBACK_FORBIDDEN',
       });
     }
-    await streamAudioWithRange(req, res, asset);
+    await streamAudioWithRange(req, res, asset, 'inline');
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Streaming público por gravação exata (evita mistura entre versões/gravações).
+catalogRouter.get('/catalog/public/recordings/:id/audio', async (req, res, next) => {
+  try {
+    const recording = await getCatalogService().getRecordingById(req.params.id);
+    const track = await getCatalogService().getTrackById(recording.trackId, false);
+    if (track.status !== 'PUBLISHED' || track.accessLevel !== 'PUBLIC') {
+      throw new AppError('Áudio não encontrado.', {
+        statusCode: 404,
+        code: 'TRACK_NOT_FOUND',
+      });
+    }
+    if (!track.allowLocalPlayback) {
+      throw new AppError('Reprodução local não autorizada para esta gravação.', {
+        statusCode: 403,
+        code: 'PLAYBACK_FORBIDDEN',
+      });
+    }
+    if (!recording.audioAssetId) {
+      throw new AppError('Nenhum áudio disponível para esta gravação.', {
+        statusCode: 404,
+        code: 'AUDIO_NOT_FOUND',
+      });
+    }
+    const asset = await getMediaAssetById(recording.audioAssetId);
+    if (!asset || asset.visibility !== 'PUBLIC' || !isPublicRelativePath(asset.relativePath)) {
+      throw new AppError('Áudio não autorizado para reprodução pública.', {
+        statusCode: 403,
+        code: 'PLAYBACK_FORBIDDEN',
+      });
+    }
+    await streamAudioWithRange(req, res, asset, 'inline');
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Capa pública de fallback por gravação: (1) APIC/ID3 do próprio MP3 público, (2) Track.coverAssetId público.
+catalogRouter.get('/catalog/public/recordings/:id/cover', async (req, res, next) => {
+  try {
+    const recording = await getCatalogService().getRecordingById(req.params.id);
+    const track = await getCatalogService().getTrackById(recording.trackId, false);
+    if (track.status !== 'PUBLISHED' || track.accessLevel !== 'PUBLIC') {
+      throw new AppError('Capa não encontrada.', {
+        statusCode: 404,
+        code: 'COVER_NOT_FOUND',
+      });
+    }
+
+    const storageRoot = getEnv().storageRootAbsolute;
+
+    // 1. Tenta ler a capa incorporada (APIC/ID3) do próprio MP3 público (somente leitura).
+    if (recording.audioAssetId) {
+      const audioAsset = await getMediaAssetById(recording.audioAssetId);
+      if (
+        audioAsset &&
+        audioAsset.visibility === 'PUBLIC' &&
+        isPublicRelativePath(audioAsset.relativePath)
+      ) {
+        try {
+          const realPath = await resolveExistingContainedPath(storageRoot, audioAsset.relativePath);
+          const extracted = await extractAudioMetadataFromFile(realPath);
+          if (extracted.embeddedCover) {
+            res.setHeader('Content-Type', extracted.embeddedCover.mimeType);
+            res.setHeader('Content-Length', String(extracted.embeddedCover.data.length));
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            res.setHeader('Cache-Control', 'public, max-age=300');
+            res.status(200).send(extracted.embeddedCover.data);
+            return;
+          }
+        } catch {
+          // Segue para o fallback Track.coverAssetId se o MP3 estiver ausente ou sem APIC.
+        }
+      }
+    }
+
+    // 2. Fallback: Track.coverAssetId público, se existir.
+    if (track.coverAssetId) {
+      const trackCover = await getMediaAssetById(track.coverAssetId);
+      if (
+        trackCover &&
+        trackCover.visibility === 'PUBLIC' &&
+        isPublicRelativePath(trackCover.relativePath)
+      ) {
+        const realPath = await resolveExistingContainedPath(storageRoot, trackCover.relativePath);
+        const stats = await fs.promises.stat(realPath);
+        res.setHeader('Content-Type', trackCover.mimeType || 'image/jpeg');
+        res.setHeader('Content-Length', String(stats.size));
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'public, max-age=300');
+        await pipeline(fs.createReadStream(realPath), res);
+        return;
+      }
+    }
+
+    throw new AppError('Capa não encontrada para esta gravação.', {
+      statusCode: 404,
+      code: 'COVER_NOT_FOUND',
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Download público controlado por gravação exata: exige PUBLISHED + PUBLIC + allowDownload === true.
+catalogRouter.get('/catalog/public/recordings/:id/download', async (req, res, next) => {
+  try {
+    const recording = await getCatalogService().getRecordingById(req.params.id);
+    const track = await getCatalogService().getTrackById(recording.trackId, false);
+    if (track.status !== 'PUBLISHED' || track.accessLevel !== 'PUBLIC') {
+      throw new AppError('Download não encontrado.', {
+        statusCode: 404,
+        code: 'TRACK_NOT_FOUND',
+      });
+    }
+    if (!track.allowDownload) {
+      throw new AppError('Download não autorizado para esta gravação.', {
+        statusCode: 403,
+        code: 'DOWNLOAD_FORBIDDEN',
+      });
+    }
+    if (!recording.audioAssetId) {
+      throw new AppError('Nenhum arquivo disponível para download nesta gravação.', {
+        statusCode: 404,
+        code: 'AUDIO_NOT_FOUND',
+      });
+    }
+    const asset = await getMediaAssetById(recording.audioAssetId);
+    if (!asset || asset.visibility !== 'PUBLIC' || !isPublicRelativePath(asset.relativePath)) {
+      throw new AppError('Arquivo não autorizado para download público.', {
+        statusCode: 403,
+        code: 'DOWNLOAD_FORBIDDEN',
+      });
+    }
+    await streamAudioWithRange(req, res, asset, 'attachment');
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Download público controlado por música: exige PUBLISHED + PUBLIC + allowDownload === true.
+catalogRouter.get('/catalog/public/tracks/:id/download', async (req, res, next) => {
+  try {
+    const track = await getCatalogService().getTrackById(req.params.id, false);
+    if (track.status !== 'PUBLISHED' || track.accessLevel !== 'PUBLIC') {
+      throw new AppError('Download não encontrado.', {
+        statusCode: 404,
+        code: 'TRACK_NOT_FOUND',
+      });
+    }
+    if (!track.allowDownload) {
+      throw new AppError('Download não autorizado para esta música/versão.', {
+        statusCode: 403,
+        code: 'DOWNLOAD_FORBIDDEN',
+      });
+    }
+    const requestedRecordingId = queryString(req.query.recordingId);
+    const targetAssetId = requestedRecordingId
+      ? (track.recordings.find((r) => r.id === requestedRecordingId)?.audioAssetId ?? null)
+      : (track.publicDownloadAssetId ??
+          track.recordings.find((r) => Boolean(r.audioAssetId))?.audioAssetId ??
+          null);
+    if (!targetAssetId) {
+      throw new AppError('Nenhum arquivo disponível para download nesta música/versão.', {
+        statusCode: 404,
+        code: 'AUDIO_NOT_FOUND',
+      });
+    }
+    const asset = await getMediaAssetById(targetAssetId);
+    if (!asset || asset.visibility !== 'PUBLIC' || !isPublicRelativePath(asset.relativePath)) {
+      throw new AppError('Arquivo não autorizado para download público.', {
+        statusCode: 403,
+        code: 'DOWNLOAD_FORBIDDEN',
+      });
+    }
+    await streamAudioWithRange(req, res, asset, 'attachment');
   } catch (error) {
     next(error);
   }
@@ -1045,7 +1263,30 @@ catalogAdmin.get('/recordings/:id/audio', async (req, res, next) => {
         code: 'AUDIO_NOT_FOUND',
       });
     }
-    await streamAudioWithRange(req, res, asset);
+    await streamAudioWithRange(req, res, asset, 'inline');
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Download administrativo autorizado (inclui arquivos PRIVATE_DJ e ADMIN_ONLY; bloqueado em produção até auth/RBAC).
+catalogAdmin.get('/recordings/:id/download', async (req, res, next) => {
+  try {
+    const recording = await getCatalogService().getRecordingById(req.params.id);
+    if (!recording.audioAssetId) {
+      throw new AppError('Nenhum arquivo de áudio vinculado a esta gravação.', {
+        statusCode: 404,
+        code: 'AUDIO_NOT_FOUND',
+      });
+    }
+    const asset = await getMediaAssetById(recording.audioAssetId);
+    if (!asset) {
+      throw new AppError('Metadados do arquivo de áudio não encontrados.', {
+        statusCode: 404,
+        code: 'AUDIO_NOT_FOUND',
+      });
+    }
+    await streamAudioWithRange(req, res, asset, 'attachment');
   } catch (error) {
     next(error);
   }
@@ -1144,16 +1385,19 @@ catalogAdmin.post('/recordings/:id/audio', async (req, res, next) => {
       overwrite,
     });
 
-    // Extrai duração real do arquivo recém-salvo (somente leitura)
+    // Extrai duração real e detecta capa APIC do arquivo recém-salvo (somente leitura)
     let detectedDurationSeconds: number | null = null;
+    let hasEmbeddedCover = false;
     try {
       const storageRoot = getEnv().storageRootAbsolute;
       const absPath = resolveSafeStoragePath(storageRoot, stored.relativePath);
       const realPath = await assertContainedRealPath(storageRoot, absPath);
       const extracted = await extractAudioMetadataFromFile(realPath);
       detectedDurationSeconds = extracted.durationSeconds;
+      hasEmbeddedCover = Boolean(extracted.embeddedCover);
     } catch {
       detectedDurationSeconds = null;
+      hasEmbeddedCover = false;
     }
 
     let asset;
@@ -1184,6 +1428,23 @@ catalogAdmin.post('/recordings/:id/audio', async (req, res, next) => {
         await getCatalogService()
           .updateTrack(track.id, {durationSeconds: detectedDurationSeconds})
           .catch(() => undefined);
+      }
+
+      // Se o MP3 tiver capa APIC e houver lançamento vinculado sem capa explícita, extrai e associa automaticamente (sem sobrescrever).
+      if (hasEmbeddedCover && recording.releaseLinks.length > 0) {
+        try {
+          const linkedRelease = await getCatalogService().getReleaseById(
+            recording.releaseLinks[0].releaseId
+          );
+          if (!linkedRelease.coverAssetId) {
+            await extractCoverFromRecordingAudio(recording.id, {
+              releaseId: linkedRelease.id,
+              overwrite: false,
+            });
+          }
+        } catch {
+          // Extração automática de capa nunca deve falhar o upload do áudio.
+        }
       }
     } catch (dbError) {
       if (!overwrite) {
@@ -1310,6 +1571,299 @@ catalogAdmin.delete('/releases/:id/recordings/:recordingId', async (req, res, ne
   try {
     await getCatalogService().unlinkReleaseRecording(req.params.id, req.params.recordingId);
     res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+});
+
+// --- Extração segura e importação confirmada de plataformas a partir de Smartlink ---
+function normalizePlatformKey(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+}
+
+catalogAdmin.post('/releases/:id/smartlink/extract', async (req, res, next) => {
+  try {
+    const parsed = extractSmartlinkSchema.parse(req.body ?? {});
+    const service = getCatalogService();
+    const release = await service.getReleaseById(req.params.id);
+    const targetUrl = (parsed.url ?? release.smartlinkUrl ?? '').trim();
+
+    if (!targetUrl) {
+      throw new AppError(
+        'Cadastre uma URL de Smartlink no lançamento ou informe o endereço antes de extrair.',
+        {statusCode: 400, code: 'SMARTLINK_MISSING'}
+      );
+    }
+
+    const extracted = await extractSmartlinkPlatforms(targetUrl);
+    const [existingPlatforms, releasePublications] = await Promise.all([
+      service.listExternalPlatforms(false),
+      service.listPublications({releaseId: release.id}),
+    ]);
+
+    const linkedTrackIds = new Set(release.recordings.map((rr) => rr.recording.trackId));
+    const trackOptionsMap = new Map<
+      string,
+      {trackId: string; title: string; recordingId: string | null; isrc: string | null}
+    >();
+    for (const rr of release.recordings) {
+      if (!trackOptionsMap.has(rr.recording.trackId)) {
+        trackOptionsMap.set(rr.recording.trackId, {
+          trackId: rr.recording.trackId,
+          title: rr.recording.title,
+          recordingId: rr.recordingId,
+          isrc: rr.recording.isrc,
+        });
+      }
+    }
+    const trackOptions = [...trackOptionsMap.values()];
+    const suggestedTrackId = trackOptions.length === 1 ? trackOptions[0].trackId : (trackOptions[0]?.trackId ?? null);
+
+    // Também verifica publicações vinculadas às faixas do lançamento (mesmo se releaseId estiver nulo).
+    const trackPubArrays = await Promise.all(
+      [...linkedTrackIds].map((trackId) => service.listPublications({trackId}))
+    );
+    const relevantPublicationsMap = new Map<string, (typeof releasePublications)[number]>();
+    for (const pub of [...releasePublications, ...trackPubArrays.flat()]) {
+      if (pub.releaseId === release.id || !pub.releaseId) {
+        relevantPublicationsMap.set(pub.id, pub);
+      }
+    }
+    const relevantPublications = [...relevantPublicationsMap.values()];
+
+    const findMatchingPlatform = (slug: string, name: string) => {
+      const targetSlug = slug.trim().toLowerCase();
+      const targetNameKey = normalizePlatformKey(name);
+      return (
+        existingPlatforms.find((p) => p.slug.toLowerCase() === targetSlug) ??
+        existingPlatforms.find((p) => normalizePlatformKey(p.name) === targetNameKey) ??
+        null
+      );
+    };
+
+    const results = extracted.platforms.map((item) => {
+      const matchedPlatform = findMatchingPlatform(item.platformSlug, item.platformName);
+      const existingPub = matchedPlatform
+        ? (relevantPublications.find(
+            (pub) => pub.platformId === matchedPlatform.id && pub.releaseId === release.id
+          ) ??
+            relevantPublications.find(
+              (pub) => pub.platformId === matchedPlatform.id && !pub.releaseId
+            ) ??
+            null)
+        : null;
+
+      let action: 'create' | 'update' | 'unchanged' = 'create';
+      if (existingPub) {
+        action =
+          (existingPub.externalUrl ?? '').trim() === item.externalUrl.trim() &&
+          existingPub.status === 'PUBLISHED' &&
+          existingPub.releaseId === release.id
+            ? 'unchanged'
+            : 'update';
+      }
+
+      return {
+        platformId: matchedPlatform?.id ?? null,
+        platformSlug: matchedPlatform?.slug ?? item.platformSlug,
+        platformName: matchedPlatform?.name ?? item.platformName,
+        platformExists: matchedPlatform !== null,
+        category: matchedPlatform?.category ?? item.category,
+        sortOrder: matchedPlatform?.sortOrder ?? item.sortOrder,
+        serviceName: item.serviceName,
+        externalUrl: item.externalUrl,
+        source: item.source,
+        rank: item.rank,
+        existingPublicationId: existingPub?.id ?? null,
+        existingUrl: existingPub?.externalUrl ?? null,
+        existingStatus: existingPub?.status ?? null,
+        action,
+      };
+    });
+
+    res.status(200).json({
+      data: {
+        releaseId: release.id,
+        sourceUrl: extracted.sourceUrl,
+        finalUrl: extracted.finalUrl,
+        redirectCount: extracted.redirectCount,
+        extractionMethod: extracted.extractionMethod,
+        sourceTitle: extracted.sourceTitle,
+        distributorName: extracted.distributorName ?? release.distributorName,
+        detectedUpcs: extracted.detectedUpcs,
+        requiresJavaScript: extracted.requiresJavaScript,
+        warnings: extracted.warnings,
+        ignored: extracted.ignored,
+        suggestedTrackId,
+        trackOptions,
+        results,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+catalogAdmin.post('/releases/:id/smartlink/import', async (req, res, next) => {
+  try {
+    const parsed = importSmartlinkPublicationsSchema.parse(req.body ?? {});
+    const service = getCatalogService();
+    const release = await service.getReleaseById(req.params.id);
+
+    const linkedTrackIds = new Set(release.recordings.map((rr) => rr.recording.trackId));
+    let targetTrackId = parsed.trackId ?? null;
+    if (!targetTrackId) {
+      if (linkedTrackIds.size === 1) {
+        targetTrackId = [...linkedTrackIds][0];
+      } else if (linkedTrackIds.size === 0) {
+        throw new AppError(
+          'Este lançamento ainda não possui nenhuma gravação/música vinculada para receber as publicações.',
+          {statusCode: 400, code: 'RELEASE_TRACK_REQUIRED'}
+        );
+      } else {
+        throw new AppError(
+          'Selecione qual música do lançamento receberá as publicações extraídas.',
+          {statusCode: 400, code: 'TRACK_SELECTION_REQUIRED'}
+        );
+      }
+    }
+
+    const targetTrack = await service.getTrackById(targetTrackId, false);
+    if (targetTrack.projectId !== release.projectId) {
+      throw new AppError('A música selecionada não pertence ao projeto deste lançamento.', {
+        statusCode: 400,
+        code: 'TRACK_PROJECT_MISMATCH',
+      });
+    }
+
+    let targetRecordingId: string | null = parsed.recordingId ?? null;
+    if (!targetRecordingId) {
+      const matchingLinks = release.recordings.filter(
+        (rr) => rr.recording.trackId === targetTrackId
+      );
+      if (matchingLinks.length === 1) {
+        targetRecordingId = matchingLinks[0].recordingId;
+      }
+    }
+
+    const existingPlatforms = await service.listExternalPlatforms(false);
+    const existingPubsForRelease = await service.listPublications({releaseId: release.id});
+    const existingPubsForTrack = await service.listPublications({trackId: targetTrackId});
+    const pubById = new Map<string, (typeof existingPubsForRelease)[number]>();
+    for (const p of [...existingPubsForRelease, ...existingPubsForTrack]) {
+      pubById.set(p.id, p);
+    }
+
+    const savedPublications: Awaited<ReturnType<typeof service.createPublication>>[] = [];
+    let createdCount = 0;
+    let updatedCount = 0;
+    let unchangedCount = 0;
+
+    for (const item of parsed.items) {
+      const cleanedUrl = cleanPlatformDestinationUrl(item.externalUrl) ?? item.externalUrl.trim();
+      const parsedUrl = new URL(cleanedUrl);
+      const nonDestReason = isNonDestinationUrl(parsedUrl);
+      if (nonDestReason) {
+        throw new AppError(`URL inválida para "${item.platformName}": ${nonDestReason}`, {
+          statusCode: 400,
+          code: 'INVALID_DESTINATION_URL',
+        });
+      }
+
+      // Garante ExternalPlatform existente sem duplicar registros.
+      const normSlug = item.platformSlug.trim().toLowerCase();
+      const normNameKey = normalizePlatformKey(item.platformName);
+      let platform =
+        (item.platformId ? existingPlatforms.find((p) => p.id === item.platformId) : undefined) ??
+        existingPlatforms.find((p) => p.slug.toLowerCase() === normSlug) ??
+        existingPlatforms.find((p) => normalizePlatformKey(p.name) === normNameKey) ??
+        null;
+
+      if (!platform) {
+        const rule = findPlatformRuleBySlugOrName(normSlug, item.platformName);
+        platform = await service.createExternalPlatform({
+          slug: rule?.slug ?? normSlug,
+          name: rule?.name ?? item.platformName,
+          category: rule?.category ?? item.category ?? 'STREAMING',
+          sortOrder: rule?.sortOrder ?? item.sortOrder ?? 99,
+          isActive: true,
+        });
+        existingPlatforms.push(platform);
+      }
+
+      const explicitExisting = item.existingPublicationId
+        ? pubById.get(item.existingPublicationId) ?? null
+        : null;
+      const matchedExisting =
+        explicitExisting &&
+        (explicitExisting.releaseId === release.id || explicitExisting.trackId === targetTrackId)
+          ? explicitExisting
+          : ([...pubById.values()].find(
+              (p) => p.platformId === platform.id && p.releaseId === release.id
+            ) ??
+              [...pubById.values()].find(
+                (p) =>
+                  p.platformId === platform.id && p.trackId === targetTrackId && !p.releaseId
+              ) ??
+              null);
+
+      if (matchedExisting) {
+        if (
+          (matchedExisting.externalUrl ?? '').trim() === cleanedUrl &&
+          matchedExisting.status === item.status &&
+          matchedExisting.releaseId === release.id
+        ) {
+          unchangedCount += 1;
+          savedPublications.push(matchedExisting);
+          continue;
+        }
+        const updated = await service.updatePublication(matchedExisting.id, {
+          platformId: platform.id,
+          releaseId: release.id,
+          externalUrl: cleanedUrl,
+          status: item.status,
+          publicationType: 'STREAMING',
+          ...(matchedExisting.distributorName
+            ? {}
+            : parsed.distributorName || release.distributorName
+              ? {distributorName: parsed.distributorName ?? release.distributorName}
+              : {}),
+        });
+        pubById.set(updated.id, updated);
+        updatedCount += 1;
+        savedPublications.push(updated);
+      } else {
+        const created = await service.createPublication({
+          trackId: targetTrackId,
+          recordingId: targetRecordingId,
+          releaseId: release.id,
+          platformId: platform.id,
+          distributorName: parsed.distributorName ?? release.distributorName ?? null,
+          publicationType: 'STREAMING',
+          externalUrl: cleanedUrl,
+          status: item.status,
+          publishedAt: release.releaseDate,
+        });
+        pubById.set(created.id, created);
+        createdCount += 1;
+        savedPublications.push(created);
+      }
+    }
+
+    res.status(200).json({
+      data: {
+        releaseId: release.id,
+        trackId: targetTrackId,
+        createdCount,
+        updatedCount,
+        unchangedCount,
+        publications: savedPublications,
+      },
+    });
   } catch (error) {
     next(error);
   }

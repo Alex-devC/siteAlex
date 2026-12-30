@@ -317,6 +317,8 @@ export const integratedPublishSchema = z.object({
     z.object({
       mode: z.literal('existing'),
       trackId: z.string().trim().min(1, 'Selecione a música ou versão existente.'),
+      title: z.string().trim().min(1, 'Informe o título da música ou versão.').max(200).optional(),
+      description: nullableTrimmedText(2000),
       status: trackStatusEnum.optional(),
       accessLevel: contentAccessLevelEnum.optional(),
       allowLocalPlayback: z.boolean().optional(),
@@ -438,3 +440,38 @@ export const extractCoverSchema = z.object({
   releaseId: z.string().trim().min(1).optional(),
   overwrite: z.boolean().default(false),
 });
+
+// --- Extrator automático de plataformas do Smartlink ---
+export const extractSmartlinkSchema = z.object({
+  url: nullableHttpUrl,
+});
+
+export const importSmartlinkPublicationsSchema = z.object({
+  trackId: z.string().trim().min(1).optional(),
+  recordingId: z.string().trim().min(1).nullable().optional(),
+  distributorName: nullableTrimmedText(120),
+  items: z
+    .array(
+      z.object({
+        platformId: z.string().trim().min(1).nullable().optional(),
+        platformSlug: z.string().trim().min(1).max(80),
+        platformName: z.string().trim().min(1).max(80),
+        category: z.string().trim().max(40).optional(),
+        sortOrder: z.number().int().min(0).max(999).optional(),
+        externalUrl: z
+          .string()
+          .trim()
+          .url('Informe uma URL externa válida.')
+          .max(2048)
+          .refine(
+            (v) => v.startsWith('http://') || v.startsWith('https://'),
+            'A URL deve usar http:// ou https://.'
+          ),
+        existingPublicationId: z.string().trim().min(1).nullable().optional(),
+        status: publicationStatusEnum.default('PUBLISHED'),
+      })
+    )
+    .min(1, 'Selecione ao menos uma plataforma para salvar.')
+    .max(30),
+});
+

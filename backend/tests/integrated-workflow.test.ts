@@ -1224,4 +1224,193 @@ describe('Fluxo integrado: Cadastrar e publicar música', () => {
     const delPub = await sendHttp(baseUrl, 'DELETE', `/api/v1/catalog/publications/${pub.id}`);
     assert.equal(delPub.status, 204);
   });
+
+  it('14. edita título e descrição independentemente em música existente, permite limpar descrição (null) e preserva demais registros', async () => {
+    const createRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {
+          mode: 'create',
+          projectId: 'proj_endyx',
+          trackType: 'PRIMARY',
+          title: 'Faixa Existente Etapa A',
+          description: 'Descricao original Etapa A',
+          status: 'PUBLISHED',
+          accessLevel: 'DJ_ONLY',
+          allowLocalPlayback: true,
+          allowDownload: false,
+        },
+        recording: {
+          mode: 'create',
+          title: 'Gravacao Etapa A',
+          isrc: 'BRETA2600001',
+          status: 'MASTERED',
+        },
+        cover: {mode: 'none'},
+        release: {
+          mode: 'create',
+          title: 'Lancamento Etapa A',
+          slug: 'lancamento-etapa-a',
+          releaseType: 'SINGLE',
+          status: 'UPCOMING',
+          isFeatured: false,
+          showCountdown: false,
+          upc: '7890000000801',
+          presaveUrl: 'https://example.com/presave-eta',
+          smartlinkUrl: 'https://example.com/smart-eta',
+          discNumber: 1,
+          trackNumber: 1,
+        },
+      }),
+    });
+    assert.equal(createRes.status, 201, createRes.body.toString('utf8'));
+    const created = parseJson<{
+      data: {
+        track: {id: string; title: string; description: string | null};
+        recording: {id: string; isrc: string | null};
+        release: {id: string; upc: string | null; presaveUrl: string | null; smartlinkUrl: string | null};
+      };
+    }>(createRes).data;
+
+    // 1. Editar somente o título
+    const onlyTitleRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {mode: 'existing', trackId: created.track.id, title: 'Faixa Existente Titulo Novo'},
+        recording: {mode: 'skip'},
+        cover: {mode: 'none'},
+        release: {mode: 'skip'},
+      }),
+    });
+    assert.equal(onlyTitleRes.status, 201, onlyTitleRes.body.toString('utf8'));
+    const afterOnlyTitle = parseJson<{
+      data: {
+        track: {
+          id: string;
+          title: string;
+          description: string | null;
+          status: string;
+          accessLevel: string;
+          allowLocalPlayback: boolean;
+          allowDownload: boolean;
+          recordings: Array<{id: string; isrc: string | null}>;
+        };
+      };
+    }>(onlyTitleRes).data.track;
+    assert.equal(afterOnlyTitle.id, created.track.id);
+    assert.equal(afterOnlyTitle.title, 'Faixa Existente Titulo Novo');
+    assert.equal(afterOnlyTitle.description, 'Descricao original Etapa A');
+    assert.equal(afterOnlyTitle.status, 'PUBLISHED');
+    assert.equal(afterOnlyTitle.accessLevel, 'DJ_ONLY');
+    assert.equal(afterOnlyTitle.allowLocalPlayback, true);
+    assert.equal(afterOnlyTitle.allowDownload, false);
+    assert.equal(afterOnlyTitle.recordings.length, 1);
+    assert.equal(afterOnlyTitle.recordings[0].isrc, 'BRETA2600001');
+
+    // 2. Editar somente a descrição
+    const onlyDescRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {
+          mode: 'existing',
+          trackId: created.track.id,
+          description: 'Somente descricao alterada',
+        },
+        recording: {mode: 'skip'},
+        cover: {mode: 'none'},
+        release: {mode: 'skip'},
+      }),
+    });
+    assert.equal(onlyDescRes.status, 201);
+    const afterOnlyDesc = parseJson<{
+      data: {track: {title: string; description: string | null}};
+    }>(onlyDescRes).data.track;
+    assert.equal(afterOnlyDesc.title, 'Faixa Existente Titulo Novo');
+    assert.equal(afterOnlyDesc.description, 'Somente descricao alterada');
+
+    // 3. Editar ambos
+    const bothRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {
+          mode: 'existing',
+          trackId: created.track.id,
+          title: 'Faixa Ambos Alterados',
+          description: 'Descricao ambos alterados',
+        },
+        recording: {mode: 'skip'},
+        cover: {mode: 'none'},
+        release: {mode: 'skip'},
+      }),
+    });
+    assert.equal(bothRes.status, 201);
+    const afterBoth = parseJson<{
+      data: {track: {title: string; description: string | null}};
+    }>(bothRes).data.track;
+    assert.equal(afterBoth.title, 'Faixa Ambos Alterados');
+    assert.equal(afterBoth.description, 'Descricao ambos alterados');
+
+    // 4. Não alterar nenhum dos dois
+    const noneRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {mode: 'existing', trackId: created.track.id},
+        recording: {mode: 'skip'},
+        cover: {mode: 'none'},
+        release: {mode: 'skip'},
+      }),
+    });
+    assert.equal(noneRes.status, 201);
+    const afterNone = parseJson<{
+      data: {track: {title: string; description: string | null}};
+    }>(noneRes).data.track;
+    assert.equal(afterNone.title, 'Faixa Ambos Alterados');
+    assert.equal(afterNone.description, 'Descricao ambos alterados');
+
+    // 5. Título vazio deve falhar com HTTP 400
+    const emptyTitleRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {mode: 'existing', trackId: created.track.id, title: '   '},
+        recording: {mode: 'skip'},
+        cover: {mode: 'none'},
+        release: {mode: 'skip'},
+      }),
+    });
+    assert.equal(emptyTitleRes.status, 400);
+
+    // 6. Limpar descrição explicitamente com null
+    const clearDescRes = await sendHttp(baseUrl, 'POST', '/api/v1/catalog/wizard/publish', {
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        track: {mode: 'existing', trackId: created.track.id, description: null},
+        recording: {mode: 'skip'},
+        cover: {mode: 'none'},
+        release: {mode: 'skip'},
+      }),
+    });
+    assert.equal(clearDescRes.status, 201);
+    const afterClear = parseJson<{
+      data: {track: {id: string; title: string; description: string | null; recordings: Array<{id: string}>}};
+    }>(clearDescRes).data.track;
+    assert.equal(afterClear.title, 'Faixa Ambos Alterados');
+    assert.equal(afterClear.description, null);
+    assert.equal(afterClear.recordings.length, 1);
+
+    // 7. Lançamento e campos relacionados permanecem intactos e sem duplicação
+    const relRes = await sendHttp(baseUrl, 'GET', `/api/v1/catalog/releases/${created.release.id}`);
+    assert.equal(relRes.status, 200);
+    const relData = parseJson<{
+      data: {
+        upc: string | null;
+        presaveUrl: string | null;
+        smartlinkUrl: string | null;
+        recordings: Array<{recordingId: string}>;
+      };
+    }>(relRes).data;
+    assert.equal(relData.upc, '7890000000801');
+    assert.equal(relData.presaveUrl, 'https://example.com/presave-eta');
+    assert.equal(relData.smartlinkUrl, 'https://example.com/smart-eta');
+    assert.equal(relData.recordings.length, 1);
+  });
 });

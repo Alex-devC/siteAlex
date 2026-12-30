@@ -631,4 +631,352 @@ describe('Integração Catálogo Administrativo → Página Pública do Projeto'
       'Preview deve aproveitar áudio público encontrado em outra gravação da mesma faixa'
     );
   });
+
+  it('9. Prioridade de capa: Release explícita > APIC do próprio MP3 > Track > null', async () => {
+    await closeCurrentServer();
+
+    const view = buildPublicProjectCatalogView({
+      projectId: 'proj_endyx',
+      showUpcomingSection: false,
+      releases: [
+        {
+          id: 'rel_all_covers',
+          projectId: 'proj_endyx',
+          title: 'Prioridade',
+          releaseType: 'EP',
+          status: 'RELEASED',
+          isFeatured: true,
+          releaseDate: '2026-12-28T00:00:00.000Z',
+          showCountdown: false,
+          presaveUrl: null,
+          coverUrl: '/api/v1/media/public/release-explicit.jpg',
+          recordings: [
+            {
+              discNumber: 1,
+              trackNumber: 1,
+              recordingId: 'rec_1',
+              recordingAudioVisibility: 'PUBLIC',
+              track: {
+                id: 'trk_rel_wins',
+                projectId: 'proj_endyx',
+                sortOrder: 1,
+                title: 'Release Wins',
+                versionLabel: null,
+                releaseDate: null,
+                durationSeconds: 180,
+                status: 'PUBLISHED',
+                accessLevel: 'PUBLIC',
+                allowLocalPlayback: true,
+                allowDownload: true,
+                coverUrl: '/api/v1/media/public/track-fallback.jpg',
+                previewAudioUrl: null,
+                hasPublicDownloadAsset: false,
+                streamingUrl: null,
+              },
+            },
+          ],
+        },
+        {
+          id: 'rel_no_cover',
+          projectId: 'proj_endyx',
+          title: 'Sem Capa',
+          releaseType: 'EP',
+          status: 'RELEASED',
+          isFeatured: false,
+          releaseDate: '2026-12-27T00:00:00.000Z',
+          showCountdown: false,
+          presaveUrl: null,
+          coverUrl: null,
+          recordings: [
+            {
+              discNumber: 1,
+              trackNumber: 1,
+              recordingId: 'rec_apic',
+              recordingAudioVisibility: 'PUBLIC',
+              track: {
+                id: 'trk_apic_or_track',
+                projectId: 'proj_endyx',
+                sortOrder: 2,
+                title: 'APIC Candidate',
+                versionLabel: null,
+                releaseDate: null,
+                durationSeconds: 150,
+                status: 'PUBLISHED',
+                accessLevel: 'PUBLIC',
+                allowLocalPlayback: true,
+                allowDownload: true,
+                coverUrl: '/api/v1/media/public/track-fallback.jpg',
+                previewAudioUrl: null,
+                hasPublicDownloadAsset: false,
+                streamingUrl: null,
+              },
+            },
+            {
+              discNumber: 1,
+              trackNumber: 2,
+              recordingId: 'rec_track_only',
+              recordingAudioVisibility: null,
+              track: {
+                id: 'trk_track_only',
+                projectId: 'proj_endyx',
+                sortOrder: 3,
+                title: 'Track Cover Only',
+                versionLabel: null,
+                releaseDate: null,
+                durationSeconds: 120,
+                status: 'PUBLISHED',
+                accessLevel: 'PUBLIC',
+                allowLocalPlayback: false,
+                allowDownload: false,
+                coverUrl: '/api/v1/media/public/track-only.jpg',
+                previewAudioUrl: null,
+                hasPublicDownloadAsset: false,
+                streamingUrl: null,
+              },
+            },
+            {
+              discNumber: 1,
+              trackNumber: 3,
+              recordingId: 'rec_none',
+              recordingAudioVisibility: null,
+              track: {
+                id: 'trk_no_cover',
+                projectId: 'proj_endyx',
+                sortOrder: 4,
+                title: 'No Cover',
+                versionLabel: null,
+                releaseDate: null,
+                durationSeconds: 100,
+                status: 'PUBLISHED',
+                accessLevel: 'PUBLIC',
+                allowLocalPlayback: false,
+                allowDownload: false,
+                coverUrl: null,
+                previewAudioUrl: null,
+                hasPublicDownloadAsset: false,
+                streamingUrl: null,
+              },
+            },
+          ],
+        },
+      ],
+    });
+
+    assert.equal(view.tracks[0].coverUrl, '/api/v1/media/public/release-explicit.jpg');
+    assert.equal(view.tracks[1].coverUrl, '/api/v1/catalog/public/recordings/rec_apic/cover');
+    assert.equal(view.tracks[2].coverUrl, '/api/v1/media/public/track-only.jpg');
+    assert.equal(view.tracks[3].coverUrl, null);
+    assert.equal(view.tracks[0].publicDownloadUrl, '/api/v1/catalog/public/recordings/rec_1/download');
+    assert.equal(view.tracks[2].publicDownloadUrl, null);
+  });
+
+  it('10. Download público: exige allowDownload=true, envia Content-Disposition attachment e Content-Type audio/mpeg', async () => {
+    try {
+      const tinyPng = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        'base64'
+      );
+      const makeSyncsafe = (val: number) =>
+        Buffer.from([(val >> 21) & 0x7f, (val >> 14) & 0x7f, (val >> 7) & 0x7f, val & 0x7f]);
+      const apicPayload = Buffer.concat([
+        Buffer.from([0x00]),
+        Buffer.from('image/png', 'latin1'),
+        Buffer.from([0x00, 0x03]),
+        Buffer.from('Cover', 'latin1'),
+        Buffer.from([0x00]),
+        tinyPng,
+      ]);
+      const apicHeader = Buffer.alloc(10);
+      apicHeader.write('APIC', 0, 'ascii');
+      apicHeader.writeUInt32BE(apicPayload.length, 4);
+      const id3Body = Buffer.concat([apicHeader, apicPayload]);
+      const mp3Frame = Buffer.alloc(417, 0);
+      Buffer.from([0xff, 0xfb, 0x90, 0x00]).copy(mp3Frame, 0);
+      const mp3WithApic = Buffer.concat([
+        Buffer.from('ID3', 'ascii'),
+        Buffer.from([0x03, 0x00, 0x00]),
+        makeSyncsafe(id3Body.length),
+        id3Body,
+        ...Array.from({length: 12}, () => mp3Frame),
+      ]);
+
+      const trackRes = await requestJson<{id: string}>(baseUrl, 'POST', '/api/v1/catalog/tracks', {
+        projectId: 'proj_endyx',
+        trackType: 'PRIMARY',
+        title: 'MP3 Público Teste',
+        status: 'PUBLISHED',
+        accessLevel: 'PUBLIC',
+        allowLocalPlayback: true,
+        allowDownload: true,
+      });
+      const trackId = trackRes.body.data.id;
+
+      const recRes = await requestJson<{id: string}>(baseUrl, 'POST', '/api/v1/catalog/recordings', {
+        trackId,
+        title: 'MP3 Master',
+        status: 'RELEASED',
+      });
+      const recId = recRes.body.data.id;
+
+      const relRes = await requestJson<{id: string}>(baseUrl, 'POST', '/api/v1/catalog/releases', {
+        projectId: 'proj_endyx',
+        title: 'Single MP3',
+        releaseType: 'SINGLE',
+        status: 'RELEASED',
+        isFeatured: true,
+      });
+      const relId = relRes.body.data.id;
+
+      await requestJson(baseUrl, 'POST', `/api/v1/catalog/releases/${relId}/recordings`, {
+        recordingId: recId,
+        discNumber: 1,
+        trackNumber: 1,
+      });
+
+      const uploadRes = await fetch(`${baseUrl}/api/v1/catalog/recordings/${recId}/audio`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'audio/mpeg',
+          'X-File-Name': encodeURIComponent('endyx-faixa-oficial.mp3'),
+        },
+        body: new Uint8Array(mp3WithApic),
+      });
+      assert.equal(uploadRes.status, 201);
+
+      // APIC deve ser servida pela rota pública /recordings/:id/cover
+      const coverRes = await fetch(`${baseUrl}/api/v1/catalog/public/recordings/${recId}/cover`);
+      assert.equal(coverRes.status, 200);
+      assert.equal(coverRes.headers.get('content-type'), 'image/png');
+      const coverBytes = Buffer.from(await coverRes.arrayBuffer());
+      assert.deepEqual(coverBytes, tinyPng);
+
+      // Streaming Range 206 por recordingId exato
+      const rangeRes = await fetch(`${baseUrl}/api/v1/catalog/public/recordings/${recId}/audio`, {
+        headers: {Range: 'bytes=0-127'},
+      });
+      assert.equal(rangeRes.status, 206);
+      assert.equal(rangeRes.headers.get('content-type'), 'audio/mpeg');
+      assert.equal(rangeRes.headers.get('accept-ranges'), 'bytes');
+      assert.equal(rangeRes.headers.get('content-length'), '128');
+
+      // Download público completo com attachment + nome seguro preservado
+      const dlRes = await fetch(`${baseUrl}/api/v1/catalog/public/recordings/${recId}/download`);
+      assert.equal(dlRes.status, 200);
+      assert.equal(dlRes.headers.get('content-type'), 'audio/mpeg');
+      const cd = dlRes.headers.get('content-disposition') ?? '';
+      assert.match(cd, /^attachment;/i);
+      assert.match(cd, /endyx-faixa-oficial\.mp3/i);
+      const dlBytes = Buffer.from(await dlRes.arrayBuffer());
+      assert.equal(dlBytes.length, mp3WithApic.length);
+
+      // Bloquear download mantendo playback ativo
+      const patchRes = await requestJson(baseUrl, 'PATCH', `/api/v1/catalog/tracks/${trackId}`, {
+        allowDownload: false,
+        allowLocalPlayback: true,
+      });
+      assert.equal(patchRes.status, 200);
+
+      const blockedDl = await fetch(`${baseUrl}/api/v1/catalog/public/recordings/${recId}/download`);
+      assert.equal(blockedDl.status, 403);
+      const allowedPlay = await fetch(`${baseUrl}/api/v1/catalog/public/recordings/${recId}/audio`, {
+        headers: {Range: 'bytes=0-63'},
+      });
+      assert.equal(allowedPlay.status, 206);
+
+      // Admin download continua permitido em dev/test
+      const adminDl = await fetch(`${baseUrl}/api/v1/catalog/recordings/${recId}/download`);
+      assert.equal(adminDl.status, 200);
+      assert.match(adminDl.headers.get('content-disposition') ?? '', /^attachment;/i);
+    } finally {
+      await closeCurrentServer();
+    }
+  });
+
+  it('11. Faixa DJ_ONLY e RESTRICTED têm download/capa bloqueados publicamente e arquivo ausente retorna 404 limpo', async () => {
+    try {
+      const djTrack = await requestJson<{id: string}>(baseUrl, 'POST', '/api/v1/catalog/tracks', {
+        projectId: 'proj_endyx',
+        trackType: 'PRIMARY',
+        title: 'Promo DJ Privada',
+        status: 'PUBLISHED',
+        accessLevel: 'DJ_ONLY',
+        allowLocalPlayback: true,
+        allowDownload: true,
+      });
+      const djRec = await requestJson<{id: string}>(baseUrl, 'POST', '/api/v1/catalog/recordings', {
+        trackId: djTrack.body.data.id,
+        title: 'Promo DJ Master',
+        status: 'RELEASED',
+      });
+      await uploadRecordingAudio(baseUrl, djRec.body.data.id, 'dj-secret.wav');
+
+      const pubDl = await fetch(
+        `${baseUrl}/api/v1/catalog/public/recordings/${djRec.body.data.id}/download`
+      );
+      assert.equal(pubDl.status, 404);
+      const pubCover = await fetch(
+        `${baseUrl}/api/v1/catalog/public/recordings/${djRec.body.data.id}/cover`
+      );
+      assert.equal(pubCover.status, 404);
+      const pubStream = await fetch(
+        `${baseUrl}/api/v1/catalog/public/recordings/${djRec.body.data.id}/audio`
+      );
+      assert.equal(pubStream.status, 404);
+
+      // Admin download autorizado retorna 200 para arquivo privado
+      const adminDl = await fetch(
+        `${baseUrl}/api/v1/catalog/recordings/${djRec.body.data.id}/download`
+      );
+      assert.equal(adminDl.status, 200);
+      assert.match(adminDl.headers.get('content-disposition') ?? '', /^attachment;/i);
+
+      // Faixa pública sem capa APIC e sem coverAssetId retorna 404 em /cover
+      const noCoverTrack = await requestJson<{id: string}>(
+        baseUrl,
+        'POST',
+        '/api/v1/catalog/tracks',
+        {
+          projectId: 'proj_endyx',
+          trackType: 'PRIMARY',
+          title: 'Sem Capa',
+          status: 'PUBLISHED',
+          accessLevel: 'PUBLIC',
+          allowLocalPlayback: true,
+          allowDownload: true,
+        }
+      );
+      const noCoverRec = await requestJson<{id: string}>(
+        baseUrl,
+        'POST',
+        '/api/v1/catalog/recordings',
+        {
+          trackId: noCoverTrack.body.data.id,
+          title: 'Sem Capa Master',
+          status: 'RELEASED',
+        }
+      );
+      await uploadRecordingAudio(baseUrl, noCoverRec.body.data.id, 'sem-capa.wav');
+      const noCoverRes = await fetch(
+        `${baseUrl}/api/v1/catalog/public/recordings/${noCoverRec.body.data.id}/cover`
+      );
+      assert.equal(noCoverRes.status, 404);
+
+      // Remover fisicamente o arquivo no disco e confirmar 404 FILE_NOT_FOUND limpo (não 500 ENOENT)
+      const files = await fsp.readdir(path.join(tempStorageDir, 'musicas', 'endyx'));
+      for (const f of files) {
+        if (f.includes('sem-capa')) {
+          await fsp.unlink(path.join(tempStorageDir, 'musicas', 'endyx', f));
+        }
+      }
+      const missingRes = await fetch(
+        `${baseUrl}/api/v1/catalog/public/recordings/${noCoverRec.body.data.id}/audio`
+      );
+      assert.equal(missingRes.status, 404);
+      const missingBody = (await missingRes.json()) as {error?: {code?: string}};
+      assert.equal(missingBody.error?.code, 'FILE_NOT_FOUND');
+    } finally {
+      await closeCurrentServer();
+    }
+  });
 });

@@ -131,6 +131,14 @@ export class PrismaPublicRepository implements PublicDataRepository {
           where: {status: {in: ['RELEASED', 'UPCOMING']}},
           include: {
             coverAsset: true,
+            publications: {
+              where: {status: 'PUBLISHED'},
+              include: {
+                platform: true,
+                track: {select: {status: true, accessLevel: true}},
+              },
+              orderBy: {createdAt: 'asc'},
+            },
             releaseRecordings: {
               orderBy: [{discNumber: 'asc'}, {trackNumber: 'asc'}],
               include: {
@@ -139,10 +147,12 @@ export class PrismaPublicRepository implements PublicDataRepository {
                     audioAsset: true,
                     track: {
                       include: {
+                        coverAsset: true,
                         previewAudioAsset: true,
                         publicDownloadAsset: true,
                         publications: {
                           where: {status: 'PUBLISHED'},
+                          include: {platform: true},
                           orderBy: {createdAt: 'asc'},
                         },
                       },
@@ -174,6 +184,7 @@ export class PrismaPublicRepository implements PublicDataRepository {
         releaseDate: r.releaseDate ? r.releaseDate.toISOString() : null,
         showCountdown: r.showCountdown,
         presaveUrl: r.presaveUrl,
+        smartlinkUrl: r.smartlinkUrl,
         coverUrl: r.coverAsset
           ? resolvePublicMediaUrl(r.coverAsset.relativePath, r.coverAsset.visibility)
           : null,
@@ -182,6 +193,7 @@ export class PrismaPublicRepository implements PublicDataRepository {
           return {
             discNumber: rr.discNumber,
             trackNumber: rr.trackNumber,
+            recordingId: rr.recording.id,
             recordingStatus: rr.recording.status,
             recordingAudioVisibility: rr.recording.audioAsset?.visibility ?? null,
             track: {
@@ -196,17 +208,50 @@ export class PrismaPublicRepository implements PublicDataRepository {
               accessLevel: t.accessLevel,
               allowLocalPlayback: t.allowLocalPlayback,
               allowDownload: t.allowDownload,
+              coverUrl: t.coverAsset
+                ? resolvePublicMediaUrl(t.coverAsset.relativePath, t.coverAsset.visibility)
+                : null,
               previewAudioUrl: t.previewAudioAsset
                 ? resolvePublicMediaUrl(
                     t.previewAudioAsset.relativePath,
                     t.previewAudioAsset.visibility
                   )
                 : null,
-              hasPublicDownloadAsset: Boolean(t.publicDownloadAsset),
+              hasPublicDownloadAsset: Boolean(
+                t.publicDownloadAsset && t.publicDownloadAsset.visibility === 'PUBLIC'
+              ),
               streamingUrl: t.publications.find((p) => Boolean(p.externalUrl))?.externalUrl ?? null,
             },
           };
         }),
+        publications: [
+          ...r.publications.map((p) => ({
+            trackId: p.trackId,
+            recordingId: p.recordingId,
+            releaseId: p.releaseId,
+            platformSlug: p.platform.slug,
+            platformName: p.platform.name,
+            platformSortOrder: p.platform.sortOrder,
+            externalUrl: p.externalUrl,
+            status: p.status,
+            trackStatus: p.track.status,
+            trackAccessLevel: p.track.accessLevel,
+          })),
+          ...r.releaseRecordings.flatMap((rr) =>
+            rr.recording.track.publications.map((p) => ({
+              trackId: p.trackId,
+              recordingId: p.recordingId,
+              releaseId: p.releaseId,
+              platformSlug: p.platform.slug,
+              platformName: p.platform.name,
+              platformSortOrder: p.platform.sortOrder,
+              externalUrl: p.externalUrl,
+              status: p.status,
+              trackStatus: rr.recording.track.status,
+              trackAccessLevel: rr.recording.track.accessLevel,
+            }))
+          ),
+        ],
       })),
     });
 
@@ -270,6 +315,7 @@ export class PrismaPublicRepository implements PublicDataRepository {
         isActive: l.isActive,
         sortOrder: l.sortOrder,
       })),
+      platformLinks: catalogView.platformLinks,
       featuredRelease: catalogView.featuredRelease,
       tracks: catalogView.tracks,
       upcomingReleases: catalogView.upcomingReleases,

@@ -57,15 +57,28 @@ export interface PublicCollectiveDTO {
 
 export interface PublicTrackDTO {
   id: string;
+  recordingId?: string | null;
+  releaseId?: string | null;
+  releaseTitle?: string | null;
+  releaseSmartlinkUrl?: string | null;
   sortOrder: number;
   title: string;
   versionLabel: string | null;
   releaseDate: string | null;
   durationSeconds: number | null;
   downloadPolicy: DownloadPolicy;
+  coverUrl?: string | null;
   previewAudioUrl: string | null;
   publicDownloadUrl: string | null;
   streamingUrl: string | null;
+  platformLinks?: PublicPlatformLinkDTO[];
+}
+
+export interface PublicPlatformLinkDTO {
+  platformSlug: string;
+  platformName: string;
+  url: string;
+  sortOrder: number;
 }
 
 export interface PublicProjectDetailDTO {
@@ -114,6 +127,7 @@ export interface PublicProjectDetailDTO {
     isActive: boolean;
     sortOrder: number;
   }>;
+  platformLinks?: PublicPlatformLinkDTO[];
   featuredRelease: {
     id: string;
     title: string;
@@ -122,6 +136,7 @@ export interface PublicProjectDetailDTO {
     releaseDate: string | null;
     coverUrl: string | null;
     previewAudioUrl: string | null;
+    publicDownloadUrl?: string | null;
     downloadPolicy: DownloadPolicy;
   } | null;
   tracks: PublicTrackDTO[];

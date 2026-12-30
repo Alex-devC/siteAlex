@@ -15,6 +15,9 @@ import type {
   RecordingAudioMetaDTO,
   RecordingDTO,
   ReleaseDTO,
+  SmartlinkExtractionResultDTO,
+  SmartlinkImportPayload,
+  SmartlinkImportResultDTO,
   StagedAudioResultDTO,
   StagedCoverDTO,
   TrackAudioVisibilityStatusDTO,
@@ -407,6 +410,32 @@ export function deleteCatalogPublication(id: string): Promise<void> {
   return catalogRequest<void>(`/publications/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
+}
+
+export function extractReleaseSmartlink(
+  releaseId: string,
+  url?: string | null
+): Promise<SmartlinkExtractionResultDTO> {
+  return catalogRequest<SmartlinkExtractionResultDTO>(
+    `/releases/${encodeURIComponent(releaseId)}/smartlink/extract`,
+    {
+      method: 'POST',
+      body: JSON.stringify(url ? {url} : {}),
+    }
+  );
+}
+
+export function importReleaseSmartlinkPublications(
+  releaseId: string,
+  payload: SmartlinkImportPayload
+): Promise<SmartlinkImportResultDTO> {
+  return catalogRequest<SmartlinkImportResultDTO>(
+    `/releases/${encodeURIComponent(releaseId)}/smartlink/import`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
 }
 
 // --- Biblioteca de Imagens Públicas ---

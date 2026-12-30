@@ -43,6 +43,7 @@ import {ConfirmModal} from '../../components/admin/ConfirmModal';
 import {CoverPicker, type CoverSelectionValue} from '../../components/admin/CoverPicker';
 import {PublicationsSection} from '../../components/admin/PublicationsSection';
 import {RecordingsSection} from '../../components/admin/RecordingsSection';
+import {SmartlinkExtractorPanel} from '../../components/admin/SmartlinkExtractorPanel';
 import type {
   CatalogProjectSummaryDTO,
   ContentAccessLevel,
@@ -1912,6 +1913,16 @@ export function TrackEditHubPage({
                           />
                         </label>
                       </div>
+
+                      <SmartlinkExtractorPanel
+                        releaseId={rel.id}
+                        smartlinkUrl={draft.smartlinkUrl}
+                        defaultTrackId={track.id}
+                        onImported={async () => {
+                          const fresh = await fetchCatalogTrackById(track.id, true);
+                          setTrack(fresh);
+                        }}
+                      />
 
                       <label className="flex flex-col gap-1.5">
                         <span className="font-mono text-[10px] uppercase tracking-widest text-light-ink-muted">

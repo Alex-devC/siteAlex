@@ -477,6 +477,8 @@ export interface IntegratedPublishPayload {
     | {
         mode: 'existing';
         trackId: string;
+        title?: string;
+        description?: string | null;
         status?: TrackStatus;
         accessLevel?: ContentAccessLevel;
         allowLocalPlayback?: boolean;
@@ -576,3 +578,68 @@ export interface IntegratedPublishResultDTO {
   release: ReleaseDTO | null;
   durationAppliedSeconds: number | null;
 }
+
+export interface SmartlinkExtractedItemDTO {
+  platformId: string | null;
+  platformSlug: string;
+  platformName: string;
+  platformExists: boolean;
+  category: string;
+  sortOrder: number;
+  serviceName: string;
+  externalUrl: string;
+  source: 'linkfire_tracking' | 'json_ld' | 'next_data' | 'html_anchor';
+  rank: number;
+  existingPublicationId: string | null;
+  existingUrl: string | null;
+  existingStatus: PublicationStatus | null;
+  action: 'create' | 'update' | 'unchanged';
+}
+
+export interface SmartlinkExtractionResultDTO {
+  releaseId: string;
+  sourceUrl: string;
+  finalUrl: string;
+  redirectCount: number;
+  extractionMethod: 'linkfire_tracking' | 'json_ld' | 'next_data' | 'html_anchor' | 'none';
+  sourceTitle: string | null;
+  distributorName: string | null;
+  detectedUpcs: string[];
+  requiresJavaScript: boolean;
+  warnings: string[];
+  ignored: Array<{serviceName: string; reason: string}>;
+  suggestedTrackId: string | null;
+  trackOptions: Array<{
+    trackId: string;
+    title: string;
+    recordingId: string | null;
+    isrc: string | null;
+  }>;
+  results: SmartlinkExtractedItemDTO[];
+}
+
+export interface SmartlinkImportPayload {
+  trackId?: string;
+  recordingId?: string | null;
+  distributorName?: string | null;
+  items: Array<{
+    platformId?: string | null;
+    platformSlug: string;
+    platformName: string;
+    category?: string;
+    sortOrder?: number;
+    externalUrl: string;
+    existingPublicationId?: string | null;
+    status?: PublicationStatus;
+  }>;
+}
+
+export interface SmartlinkImportResultDTO {
+  releaseId: string;
+  trackId: string;
+  createdCount: number;
+  updatedCount: number;
+  unchangedCount: number;
+  publications: ExternalPublicationDTO[];
+}
+

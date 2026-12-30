@@ -602,6 +602,9 @@ export function PublishTrackWizardPage({
 
   // --- Validação leve por etapa ao avançar ---
   const validateStep = (targetStep: StepKey): string | null => {
+    if (targetStep === 'A' && trackMode === 'existing') {
+      if (!title.trim()) return 'Informe o título da música ou versão.';
+    }
     if (targetStep === 'A' && trackMode === 'create') {
       if (!projectId) return 'Selecione o projeto musical.';
       if (!title.trim()) return 'Informe o título da música ou versão.';
@@ -690,6 +693,15 @@ export function PublishTrackWizardPage({
         mode: 'existing',
         trackId: existingTrack!.id,
       };
+      const trimmedTitle = title.trim();
+      if (trimmedTitle !== existingTrack!.title) {
+        base.title = trimmedTitle;
+      }
+      const trimmedDescription = description.trim();
+      const baselineDescription = (existingTrack!.description ?? '').trim();
+      if (trimmedDescription !== baselineDescription) {
+        base.description = trimmedDescription || null;
+      }
       if (trackStatus !== existingTrack!.status) base.status = trackStatus;
       if (accessLevel !== existingTrack!.accessLevel) base.accessLevel = accessLevel;
       if (allowLocalPlayback !== existingTrack!.allowLocalPlayback) {
@@ -908,7 +920,7 @@ export function PublishTrackWizardPage({
       currentPath={currentPath}
       title={
         existingTrack
-          ? `Completar lançamento: ${existingTrack.title}`
+          ? `Completar lançamento: ${title.trim() || existingTrack.title}`
           : 'Cadastrar e publicar música'
       }
       subtitle="Fluxo integrado em uma única jornada: identificação, áudio com leitura automática de duração e tags, gravação/ISRC, capa e lançamento."
@@ -1005,17 +1017,43 @@ export function PublishTrackWizardPage({
                       Usando música já cadastrada
                     </span>
                     <p className="font-body text-sm text-light-ink">
-                      <strong>{existingTrack.title}</strong> ({existingTrack.project?.name ?? 'Projeto'}) —{' '}
+                      <strong>{title.trim() || existingTrack.title}</strong> ({existingTrack.project?.name ?? 'Projeto'}) —{' '}
                       {existingTrack.trackType === 'PRIMARY' ? 'Música Principal' : 'Versão Derivada'}.
-                      Você pode ajustar status e permissões abaixo e completar gravação, ISRC, capa,
-                      UPC/EAN, pré-save e smartlink sem duplicar registros.
+                      Você pode ajustar título, descrição, status e permissões abaixo e completar
+                      gravação, ISRC, capa, UPC/EAN, pré-save e smartlink sem duplicar registros.
                     </p>
                   </div>
 
                   <div className="border border-graphite-border bg-graphite p-4 flex flex-col gap-4">
                     <span className="font-mono text-[10px] uppercase tracking-widest text-signal">
-                      Status e permissões desta música (editáveis aqui)
+                      Dados, status e permissões desta música (editáveis aqui)
                     </span>
+                    <div className="grid grid-cols-1 gap-4">
+                      <label className="flex flex-col gap-1.5">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                          Título da música ou versão *
+                        </span>
+                        <input
+                          type="text"
+                          value={title}
+                          onChange={(e) => setTitle(e.target.value)}
+                          placeholder="Ex.: Nome oficial da faixa"
+                          className="bg-graphite-elevated border border-graphite-border px-3.5 py-2.5 text-sm text-light-ink focus:border-signal outline-none"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1.5">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
+                          Descrição / ficha breve
+                        </span>
+                        <textarea
+                          rows={3}
+                          value={description}
+                          onChange={(e) => setDescription(e.target.value)}
+                          placeholder="Informações editoriais ou contexto da faixa (deixe em branco para limpar)."
+                          className="bg-graphite-elevated border border-graphite-border px-3.5 py-2.5 text-sm text-light-ink focus:border-signal outline-none resize-y"
+                        />
+                      </label>
+                    </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <label className="flex flex-col gap-1.5">
                         <span className="font-mono text-[11px] uppercase tracking-wider text-light-ink-muted">
@@ -2382,7 +2420,7 @@ export function PublishTrackWizardPage({
                       </button>
                     </div>
                     <p className="font-display text-base font-bold text-light-ink">
-                      {existingTrack ? existingTrack.title : title || '—'}
+                      {existingTrack ? title.trim() || existingTrack.title : title || '—'}
                     </p>
                     <p className="font-body text-xs text-light-ink-muted">
                       Projeto: {selectedProject?.name ?? '—'} ·{' '}

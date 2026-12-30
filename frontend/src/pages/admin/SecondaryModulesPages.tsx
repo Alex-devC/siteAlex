@@ -22,6 +22,7 @@ import {
 import {AdminShell} from '../../components/admin/AdminShell';
 import {ConfirmModal} from '../../components/admin/ConfirmModal';
 import {CoverPicker, type CoverSelectionValue} from '../../components/admin/CoverPicker';
+import {SmartlinkExtractorPanel} from '../../components/admin/SmartlinkExtractorPanel';
 import type {
   CatalogProjectSummaryDTO,
   ExternalPlatformDTO,
@@ -860,6 +861,16 @@ export function AdminReleasesPage({
                 />
               </label>
             </div>
+
+            {editingReleaseId && (
+              <SmartlinkExtractorPanel
+                releaseId={editingReleaseId}
+                smartlinkUrl={form.smartlinkUrl}
+                onImported={async () => {
+                  await loadData();
+                }}
+              />
+            )}
 
             <div className="pt-4 border-t border-graphite-border flex flex-col gap-2">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-signal">

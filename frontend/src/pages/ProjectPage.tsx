@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -10,6 +10,8 @@ import {
   Lock,
   Menu,
   Music2,
+  Pause,
+  Play,
   Radio,
   ShieldCheck,
   X,
@@ -20,8 +22,9 @@ import {SonicWaveform} from '../components/SonicWaveform';
 import {ToastNotice} from '../components/FeedbackStates';
 import type {
   PublicAssetDTO,
+  PublicPlatformLinkDTO,
   PublicProjectDetailDTO,
-  StreamingPlatform,
+  PublicTrackDTO,
 } from '../types/api';
 
 interface ProjectPageProps {
@@ -29,14 +32,38 @@ interface ProjectPageProps {
   onNavigate: (path: string) => void;
 }
 
-const PLATFORM_LABELS: Record<StreamingPlatform, string> = {
-  SPOTIFY: 'Spotify',
-  APPLE_MUSIC: 'Apple Music',
-  YOUTUBE_MUSIC: 'YouTube Music',
-  AMAZON_MUSIC: 'Amazon Music',
-  DEEZER: 'Deezer',
-  TIDAL: 'Tidal',
-};
+function isSafeHttpUrl(url: string | null | undefined): url is string {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function getSafeTrackPlatformLinks(track: PublicTrackDTO | null): PublicPlatformLinkDTO[] {
+  if (!track || !Array.isArray(track.platformLinks)) return [];
+  const seenSlugs = new Set<string>();
+  const resolved: PublicPlatformLinkDTO[] = [];
+
+  for (const pl of track.platformLinks) {
+    if (!isSafeHttpUrl(pl.url)) continue;
+    const slug = pl.platformSlug.trim().toLowerCase();
+    if (!slug || seenSlugs.has(slug)) continue;
+    seenSlugs.add(slug);
+    resolved.push({
+      platformSlug: slug,
+      platformName: pl.platformName,
+      url: pl.url.trim(),
+      sortOrder: Number.isFinite(pl.sortOrder) ? pl.sortOrder : 999,
+    });
+  }
+
+  return resolved.sort((a, b) => a.sortOrder - b.sortOrder);
+}
 
 function getAsset(assets: PublicAssetDTO[], slot: string): PublicAssetDTO | undefined {
   return assets.find((a) => a.slot === slot);
@@ -64,6 +91,121 @@ function formatDuration(seconds: number | null): string {
 export function ProjectPage({project, onNavigate}: ProjectPageProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [activeTrackIndex, setActiveTrackIndex] = useState<number | null>(null);
+  const [isPlayerPlaying, setIsPlayerPlaying] = useState(false);
+  const [playbackCommand, setPlaybackCommand] = useState<{
+    nonce: number;
+    action: 'play' | 'pause';
+  } | null>(null);
+  const [failedFeaturedCoverUrl, setFailedFeaturedCoverUrl] = useState<string | null>(null);
+  const [failedTrackCoverIds, setFailedTrackCoverIds] = useState<Record<string, string>>({});
+  const commandNonceRef = useRef(0);
+
+  // Reinicia fila quando o usuário navega para outro projeto (nunca mistura catálogos).
+  useEffect(() => {
+    const initialPlayableIndex = project.tracks.findIndex((t) => Boolean(t.previewAudioUrl));
+    setActiveTrackIndex(initialPlayableIndex >= 0 ? initialPlayableIndex : null);
+    setIsPlayerPlaying(false);
+    setPlaybackCommand(null);
+    setFailedFeaturedCoverUrl(null);
+    setFailedTrackCoverIds({});
+  }, [project.slug, project.tracks]);
+
+  const activeTrack =
+    activeTrackIndex !== null && project.tracks[activeTrackIndex]
+      ? project.tracks[activeTrackIndex]
+      : null;
+
+  const findAdjacentPlayableIndex = (fromIndex: number | null, direction: -1 | 1): number => {
+    if (project.tracks.length === 0) return -1;
+    const start = fromIndex === null ? (direction === 1 ? 0 : project.tracks.length - 1) : fromIndex + direction;
+    for (let i = start; i >= 0 && i < project.tracks.length; i += direction) {
+      if (project.tracks[i]?.previewAudioUrl) return i;
+    }
+    return -1;
+  };
+
+  const prevPlayableIndex = findAdjacentPlayableIndex(activeTrackIndex, -1);
+  const nextPlayableIndex = findAdjacentPlayableIndex(activeTrackIndex, 1);
+
+  const issuePlaybackCommand = (action: 'play' | 'pause') => {
+    commandNonceRef.current += 1;
+    setPlaybackCommand({nonce: commandNonceRef.current, action});
+  };
+
+  const handleSelectTrack = (index: number) => {
+    const target = project.tracks[index];
+    if (!target) return;
+    if (activeTrackIndex === index) return;
+    setActiveTrackIndex(index);
+    setIsPlayerPlaying(false);
+  };
+
+  const handleToggleTrack = (index: number) => {
+    const target = project.tracks[index];
+    if (!target) return;
+    if (!target.previewAudioUrl) {
+      handleSelectTrack(index);
+      notify('O preview de áudio desta faixa ainda não foi publicado no catálogo.');
+      return;
+    }
+    if (activeTrackIndex === index) {
+      issuePlaybackCommand(isPlayerPlaying ? 'pause' : 'play');
+      return;
+    }
+    setActiveTrackIndex(index);
+    issuePlaybackCommand('play');
+  };
+
+  const handlePrevTrack = () => {
+    if (prevPlayableIndex < 0) return;
+    setActiveTrackIndex(prevPlayableIndex);
+    issuePlaybackCommand('play');
+  };
+
+  const handleNextTrack = () => {
+    if (nextPlayableIndex < 0) return;
+    setActiveTrackIndex(nextPlayableIndex);
+    issuePlaybackCommand('play');
+  };
+
+  const currentPlayerSrc = activeTrack
+    ? activeTrack.previewAudioUrl
+    : (project.featuredRelease?.previewAudioUrl ?? null);
+  const currentPlayerTitle = activeTrack
+    ? activeTrack.title
+    : (project.featuredRelease?.title ?? null);
+  const currentPlayerVersion = activeTrack
+    ? activeTrack.versionLabel
+    : (project.featuredRelease?.versionLabel ?? null);
+  const currentRawCoverUrl = activeTrack
+    ? (activeTrack.coverUrl ?? null)
+    : (project.featuredRelease?.coverUrl ?? null);
+  const currentSafeCoverUrl =
+    currentRawCoverUrl && currentRawCoverUrl !== failedFeaturedCoverUrl ? currentRawCoverUrl : null;
+  const currentDownloadUrl = activeTrack
+    ? activeTrack.downloadPolicy === 'PUBLIC'
+      ? activeTrack.publicDownloadUrl
+      : null
+    : project.featuredRelease?.downloadPolicy === 'PUBLIC'
+      ? (project.featuredRelease.publicDownloadUrl ?? null)
+      : null;
+  const queuePositionLabel =
+    activeTrackIndex !== null && project.tracks.length > 0
+      ? `Faixa ${String(activeTrackIndex + 1).padStart(2, '0')} de ${String(project.tracks.length).padStart(2, '0')}`
+      : null;
+
+  const activeTrackPlatformLinks = useMemo(
+    () => getSafeTrackPlatformLinks(activeTrack),
+    [activeTrack]
+  );
+  const activeSmartlinkUrl = activeTrack
+    ? isSafeHttpUrl(activeTrack.releaseSmartlinkUrl)
+      ? activeTrack.releaseSmartlinkUrl.trim()
+      : null
+    : isSafeHttpUrl(project.smartlinkUrl)
+      ? project.smartlinkUrl.trim()
+      : null;
 
   const {tokens, radiusScale, borderWeight, waveformVariant} = project.theme;
   const radiusClass = getRadiusClass(radiusScale);
@@ -487,13 +629,28 @@ export function ProjectPage({project, onNavigate}: ProjectPageProps) {
               style={{borderColor: catalogBorder, backgroundColor: catalogSurface}}
             >
               <div
-                className={`lg:col-span-4 aspect-square ${borderWidthClass} ${radiusClass} flex flex-col items-center justify-center gap-3 p-6 text-center`}
+                className={`lg:col-span-4 aspect-square ${borderWidthClass} ${radiusClass} overflow-hidden flex flex-col items-center justify-center gap-3 text-center`}
                 style={{borderColor: catalogBorder, backgroundColor: catalogBg}}
               >
-                <Disc3 className="w-12 h-12 opacity-40" strokeWidth={1.5} />
-                <span className="font-mono text-[11px] uppercase tracking-widest" style={{color: catalogMuted}}>
-                  {project.featuredRelease ? project.featuredRelease.title : 'Capa do lançamento'}
-                </span>
+                {currentSafeCoverUrl ? (
+                  <img
+                    src={currentSafeCoverUrl}
+                    alt={
+                      currentPlayerTitle
+                        ? `Capa de ${currentPlayerTitle}`
+                        : project.featuredRelease?.title ?? 'Capa do lançamento'
+                    }
+                    className="w-full h-full object-cover"
+                    onError={() => setFailedFeaturedCoverUrl(currentRawCoverUrl)}
+                  />
+                ) : (
+                  <div className="p-6 flex flex-col items-center justify-center gap-3">
+                    <Disc3 className="w-12 h-12 opacity-40" strokeWidth={1.5} />
+                    <span className="font-mono text-[11px] uppercase tracking-widest" style={{color: catalogMuted}}>
+                      {currentPlayerTitle ?? project.featuredRelease?.title ?? 'Capa do lançamento'}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="lg:col-span-8 flex flex-col gap-5">
@@ -502,7 +659,7 @@ export function ProjectPage({project, onNavigate}: ProjectPageProps) {
                     className={`px-3 py-1 font-bold ${pillRadiusClass}`}
                     style={{backgroundColor: tokens.accent, color: tokens.accentInk}}
                   >
-                    Destaque
+                    {isPlayerPlaying ? 'Tocando agora' : 'Destaque'}
                   </span>
                   <span style={{color: catalogMuted}}>
                     TIPO: {project.featuredRelease?.releaseType ?? 'A DEFINIR'}
@@ -510,17 +667,29 @@ export function ProjectPage({project, onNavigate}: ProjectPageProps) {
                 </div>
 
                 <h3 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-tight">
-                  {project.featuredRelease?.title ?? 'TÍTULO DO LANÇAMENTO'}
+                  {currentPlayerTitle ?? project.featuredRelease?.title ?? 'TÍTULO DO LANÇAMENTO'}
                 </h3>
 
                 <AudioPreviewPlayer
-                  src={project.featuredRelease?.previewAudioUrl ?? null}
+                  src={currentPlayerSrc}
+                  title={currentPlayerTitle}
+                  versionLabel={currentPlayerVersion}
+                  coverUrl={currentRawCoverUrl}
+                  fallbackDurationSeconds={activeTrack?.durationSeconds ?? null}
+                  downloadUrl={currentDownloadUrl}
+                  queuePositionLabel={queuePositionLabel}
+                  canPrev={prevPlayableIndex >= 0}
+                  canNext={nextPlayableIndex >= 0}
+                  playbackCommand={playbackCommand}
                   accent={tokens.accent}
                   accentInk={tokens.accentInk}
                   borderColor={catalogBorder}
                   mutedColor={catalogMuted}
                   textColor={catalogInk}
                   roundedClass={radiusClass}
+                  onPrev={handlePrevTrack}
+                  onNext={handleNextTrack}
+                  onPlayingChange={setIsPlayerPlaying}
                   onUnavailable={() =>
                     notify('O preview de áudio deste lançamento ainda não foi publicado no catálogo.')
                   }
@@ -537,7 +706,7 @@ export function ProjectPage({project, onNavigate}: ProjectPageProps) {
                       className="border-b font-mono text-[11px] uppercase tracking-widest"
                       style={{borderColor: catalogBorder, backgroundColor: catalogSurface, color: catalogMuted}}
                     >
-                      <th className="py-4 px-5 w-16">#</th>
+                      <th className="py-4 px-5 w-24">#</th>
                       <th className="py-4 px-5">Faixa</th>
                       <th className="py-4 px-5">Versão</th>
                       <th className="py-4 px-5">Duração</th>
@@ -545,53 +714,155 @@ export function ProjectPage({project, onNavigate}: ProjectPageProps) {
                     </tr>
                   </thead>
                   <tbody>
-                    {project.tracks.map((track) => (
-                      <tr
-                        key={track.id}
-                        className="border-b last:border-b-0 text-sm"
-                        style={{borderColor: catalogBorder}}
-                      >
-                        <td className="py-4 px-5 font-mono text-xs tabular-nums" style={{color: catalogMuted}}>
-                          {String(track.sortOrder).padStart(2, '0')}
-                        </td>
-                        <td className="py-4 px-5 font-display font-bold uppercase tracking-tight">
-                          {track.title}
-                        </td>
-                        <td className="py-4 px-5 font-mono text-xs uppercase" style={{color: catalogMuted}}>
-                          {track.versionLabel ?? 'A DEFINIR'}
-                        </td>
-                        <td className="py-4 px-5 font-mono text-xs tabular-nums" style={{color: catalogMuted}}>
-                          {formatDuration(track.durationSeconds)}
-                        </td>
-                        <td className="py-4 px-5 text-right">
-                          {track.downloadPolicy === 'PUBLIC' ? (
-                            <span
-                              className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider"
-                              style={{color: tokens.accent}}
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                              Público
-                            </span>
-                          ) : track.downloadPolicy === 'DJ_NETWORK' ? (
-                            <span
-                              className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider"
-                              style={{color: catalogMuted}}
-                            >
-                              <Lock className="w-3.5 h-3.5" />
-                              DJ Network
-                            </span>
-                          ) : (
-                            <span
-                              className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider"
-                              style={{color: catalogMuted}}
-                            >
-                              <Music2 className="w-3.5 h-3.5" />
-                              Streaming
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                    {project.tracks.map((track, idx) => {
+                      const isActive = activeTrackIndex === idx;
+                      const isTrackPlaying = isActive && isPlayerPlaying;
+                      const hasAudio = Boolean(track.previewAudioUrl);
+                      const rowCoverUrl =
+                        track.coverUrl && failedTrackCoverIds[track.id] !== track.coverUrl
+                          ? track.coverUrl
+                          : null;
+
+                      return (
+                        <tr
+                          key={`${track.id}:${track.recordingId ?? idx}`}
+                          onClick={() => handleSelectTrack(idx)}
+                          className="border-b last:border-b-0 text-sm transition-colors cursor-pointer"
+                          style={{
+                            borderColor: catalogBorder,
+                            backgroundColor: isActive ? catalogSurface : undefined,
+                          }}
+                        >
+                          <td className="py-4 px-5 font-mono text-xs tabular-nums">
+                            <div className="flex items-center gap-2.5">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleToggleTrack(idx);
+                                }}
+                                className={`w-8 h-8 flex items-center justify-center shrink-0 border transition-opacity ${
+                                  hasAudio ? 'hover:opacity-90 cursor-pointer' : 'opacity-40 cursor-not-allowed'
+                                } ${radiusClass}`}
+                                style={
+                                  isActive && hasAudio
+                                    ? {
+                                        backgroundColor: tokens.accent,
+                                        borderColor: tokens.accent,
+                                        color: tokens.accentInk,
+                                      }
+                                    : {
+                                        borderColor: catalogBorder,
+                                        color: catalogInk,
+                                      }
+                                }
+                                aria-label={
+                                  isTrackPlaying
+                                    ? `Pausar ${track.title}`
+                                    : `Reproduzir ${track.title}`
+                                }
+                                title={
+                                  !hasAudio
+                                    ? 'Áudio não disponível'
+                                    : isTrackPlaying
+                                      ? 'Pausar'
+                                      : 'Reproduzir'
+                                }
+                              >
+                                {isTrackPlaying ? (
+                                  <Pause className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Play className="w-3.5 h-3.5 ml-0.5" />
+                                )}
+                              </button>
+                              <span style={{color: isActive ? tokens.accent : catalogMuted}}>
+                                {String(track.sortOrder).padStart(2, '0')}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-4 px-5">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div
+                                className={`w-9 h-9 shrink-0 overflow-hidden border flex items-center justify-center ${radiusClass}`}
+                                style={{borderColor: catalogBorder, backgroundColor: catalogBg}}
+                              >
+                                {rowCoverUrl ? (
+                                  <img
+                                    src={rowCoverUrl}
+                                    alt={`Capa de ${track.title}`}
+                                    className="w-full h-full object-cover"
+                                    onError={() =>
+                                      setFailedTrackCoverIds((prev) => ({
+                                        ...prev,
+                                        [track.id]: track.coverUrl ?? '',
+                                      }))
+                                    }
+                                  />
+                                ) : (
+                                  <Disc3 className="w-4 h-4 opacity-40" style={{color: catalogMuted}} />
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleSelectTrack(idx);
+                                }}
+                                className="font-display font-bold uppercase tracking-tight truncate text-left cursor-pointer hover:opacity-85 transition-opacity"
+                                style={{color: isActive ? tokens.accent : catalogInk}}
+                              >
+                                {track.title}
+                              </button>
+                            </div>
+                          </td>
+                          <td className="py-4 px-5 font-mono text-xs uppercase" style={{color: catalogMuted}}>
+                            {track.versionLabel ?? 'A DEFINIR'}
+                          </td>
+                          <td className="py-4 px-5 font-mono text-xs tabular-nums" style={{color: catalogMuted}}>
+                            {formatDuration(track.durationSeconds)}
+                          </td>
+                          <td className="py-4 px-5 text-right">
+                            {track.downloadPolicy === 'PUBLIC' && track.publicDownloadUrl ? (
+                              <a
+                                href={track.publicDownloadUrl}
+                                download
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider hover:opacity-80 transition-opacity"
+                                style={{color: tokens.accent}}
+                                title={`Baixar ${track.title}`}
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                Baixar MP3
+                              </a>
+                            ) : track.downloadPolicy === 'PUBLIC' ? (
+                              <span
+                                className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider"
+                                style={{color: catalogMuted}}
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                Público
+                              </span>
+                            ) : track.downloadPolicy === 'DJ_NETWORK' ? (
+                              <span
+                                className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider"
+                                style={{color: catalogMuted}}
+                              >
+                                <Lock className="w-3.5 h-3.5" />
+                                DJ Network
+                              </span>
+                            ) : (
+                              <span
+                                className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider"
+                                style={{color: catalogMuted}}
+                              >
+                                <Music2 className="w-3.5 h-3.5" />
+                                Streaming
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -607,76 +878,89 @@ export function ProjectPage({project, onNavigate}: ProjectPageProps) {
         >
           <div className="max-w-7xl mx-auto px-6 md:px-8 py-16 md:py-24 flex flex-col gap-12">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-3 min-w-0">
                 <span className="font-mono text-xs font-bold uppercase tracking-widest" style={{color: tokens.accent}}>
                   Distribuição Digital
                 </span>
                 <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold uppercase tracking-tight">
                   Onde Ouvir
                 </h2>
+                {activeTrack ? (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 min-w-0">
+                    <span className="font-display text-base sm:text-lg font-bold uppercase tracking-tight truncate">
+                      {activeTrack.title}
+                      {activeTrack.versionLabel ? ` (${activeTrack.versionLabel})` : ''}
+                    </span>
+                    <span className="font-mono text-xs uppercase tracking-widest" style={{color: tokens.textMuted}}>
+                      {project.name}
+                    </span>
+                    <span
+                      className="font-mono text-[10px] uppercase tracking-widest"
+                      style={{color: isPlayerPlaying ? tokens.accent : tokens.textMuted}}
+                    >
+                      · {isPlayerPlaying ? 'Tocando agora' : 'Selecionada'}
+                    </span>
+                  </div>
+                ) : (
+                  <p className="font-mono text-xs uppercase tracking-widest pt-1" style={{color: tokens.textMuted}}>
+                    {project.name}
+                  </p>
+                )}
               </div>
 
-              {project.smartlinkUrl ? (
+              {activeSmartlinkUrl && (
                 <a
-                  href={project.smartlinkUrl}
+                  href={activeSmartlinkUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`inline-flex items-center gap-2 px-5 py-3 font-mono text-xs font-bold uppercase tracking-widest ${pillRadiusClass}`}
+                  className={`inline-flex items-center gap-2 px-5 py-3 font-mono text-xs font-bold uppercase tracking-widest shrink-0 ${pillRadiusClass}`}
                   style={{backgroundColor: tokens.accent, color: tokens.accentInk}}
                 >
                   {project.smartlinkLabel ?? 'Smartlink Oficial'}
                   <ExternalLink className="w-4 h-4" />
                 </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => notify('O Smartlink oficial deste projeto ainda não foi configurado.')}
-                  className={`inline-flex items-center gap-2 px-5 py-3 font-mono text-xs uppercase tracking-widest cursor-pointer ${borderWidthClass} ${pillRadiusClass}`}
-                  style={{borderColor: tokens.borderPrimary, color: tokens.textMuted}}
-                >
-                  {project.smartlinkLabel ?? 'Smartlink não configurado'}
-                </button>
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {project.streamingLinks.map((link) => {
-                const label = PLATFORM_LABELS[link.platform];
-                const isReady = Boolean(link.url && link.isActive);
-                return isReady ? (
+            {!activeTrack ? (
+              <div
+                className={`${borderWidthClass} ${radiusClass} p-6 font-mono text-xs uppercase tracking-widest`}
+                style={{borderColor: tokens.borderPrimary, color: tokens.textMuted}}
+              >
+                Selecione uma música para encontrar onde ouvir.
+              </div>
+            ) : activeTrackPlatformLinks.length === 0 ? (
+              <div
+                className={`${borderWidthClass} ${radiusClass} p-6 font-mono text-xs uppercase tracking-widest`}
+                style={{borderColor: tokens.borderPrimary, color: tokens.textMuted}}
+              >
+                Links de streaming ainda não disponíveis.
+              </div>
+            ) : (
+              <div
+                key={`${activeTrack.id}:${activeTrack.recordingId ?? ''}:${activeTrack.releaseId ?? ''}`}
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+              >
+                {activeTrackPlatformLinks.map((link) => (
                   <a
-                    key={link.platform}
-                    href={link.url ?? '#'}
+                    key={link.platformSlug}
+                    href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`${borderWidthClass} ${radiusClass} p-5 flex items-center justify-between gap-4 transition-opacity hover:opacity-85`}
                     style={{borderColor: tokens.borderStrong, backgroundColor: tokens.bgElevated}}
                   >
-                    <div className="flex items-center gap-3">
-                      <Radio className="w-4 h-4" style={{color: tokens.accent}} />
-                      <span className="font-display font-bold uppercase tracking-tight">{label}</span>
-                    </div>
-                    <ArrowUpRight className="w-4 h-4" style={{color: tokens.accent}} />
-                  </a>
-                ) : (
-                  <button
-                    key={link.platform}
-                    type="button"
-                    onClick={() => notify(`Link de ${label} ainda não configurado para ${project.name}.`)}
-                    className={`${borderWidthClass} ${radiusClass} p-5 flex items-center justify-between gap-4 text-left cursor-pointer opacity-75 hover:opacity-100 transition-opacity`}
-                    style={{borderColor: tokens.borderPrimary, backgroundColor: tokens.bgSecondary}}
-                  >
-                    <div className="flex flex-col gap-1">
-                      <span className="font-display font-bold uppercase tracking-tight">{label}</span>
-                      <span className="font-mono text-[10px] uppercase tracking-widest" style={{color: tokens.textMuted}}>
-                        Não configurado
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Radio className="w-4 h-4 shrink-0" style={{color: tokens.accent}} />
+                      <span className="font-display font-bold uppercase tracking-tight truncate">
+                        {link.platformName}
                       </span>
                     </div>
-                    <Radio className="w-4 h-4" style={{color: tokens.textMuted}} />
-                  </button>
-                );
-              })}
-            </div>
+                    <ArrowUpRight className="w-4 h-4 shrink-0" style={{color: tokens.accent}} />
+                  </a>
+                ))}
+              </div>
+            )}
 
             {/* Cards Público vs DJ Network */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
